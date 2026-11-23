@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Runden · Racedat</title>
+<title>@@t:title.laps@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -259,12 +259,10 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   {{FLASH}}
 
-  <div class="eyebrow">Runden-Bibliothek</div>
-  <h1>RUNDEN</h1>
+  <div class="eyebrow">@@t:sessions.eyebrow@@</div>
+  <h1>@@t:nav.laps@@</h1>
   <div class="subtitle">
-    Runden hochladen, verwalten und durchsuchen.
-    Jede Runde steht für sich — Hochladen, eine Runde auswählen, und sie
-    erscheint in dieser Liste.
+    @@t:sessions.subtitle@@
     {{COUNT_TEXT}}
   </div>
 
@@ -273,27 +271,27 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
        data-cur-user-id="{{CUR_USER_ID}}"
        data-mine-default="{{MINE_MODE}}">
     <div class="field span2">
-      <label>SUCHE</label>
-      <input type="text" id="f-search" placeholder="Fahrer, Bike, Strecke, Datei, Notizen…">
+      <label>@@t:admin.search@@</label>
+      <input type="text" id="f-search" placeholder="@@t:sessions.search_ph@@">
     </div>
     <div class="field">
-      <label>FAHRER</label>
-      <select id="f-driver"><option value="">— alle —</option></select>
+      <label>@@t:upload.driver@@</label>
+      <select id="f-driver"><option value="">@@t:admin.all@@</option></select>
     </div>
     <div class="field">
-      <label>BIKE</label>
-      <select id="f-bike"><option value="">— alle —</option></select>
+      <label>@@t:upload.bike@@</label>
+      <select id="f-bike"><option value="">@@t:admin.all@@</option></select>
     </div>
     <div class="field">
-      <label>STRECKE</label>
-      <select id="f-track"><option value="">— alle —</option></select>
+      <label>@@t:upload.track@@</label>
+      <select id="f-track"><option value="">@@t:admin.all@@</option></select>
     </div>
     <div class="field mine-toggle">
-      <label><input type="checkbox" id="f-mine"> NUR EIGENE</label>
+      <label><input type="checkbox" id="f-mine"> @@t:sessions.only_mine@@</label>
     </div>
     <div class="field action-field">
       <label>&nbsp;</label>
-      <a href="/sessions/upload" class="btn small">+ RUNDE HOCHLADEN</a>
+      <a href="/sessions/upload" class="btn small">@@t:sessions.upload_btn@@</a>
     </div>
   </div>
 
@@ -301,7 +299,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></span>
+    <span><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></span>
     <span>{{NOW}}</span>
   </footer>
 </div>
@@ -309,42 +307,42 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <!-- v21.16 — Session-Meta-Editor Modal (v21.37: Owner-or-Admin) -->
 <div id="edit-meta-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-meta-title">
   <div class="modal">
-    <div class="modal-eyebrow">METADATEN EDITIEREN</div>
-    <h2 id="edit-meta-title">SESSION-META</h2>
-    <div class="modal-hint" id="edit-meta-hint">Änderung gilt für alle Runden dieser Session.</div>
+    <div class="modal-eyebrow">@@t:sessions.modal.eyebrow@@</div>
+    <h2 id="edit-meta-title">@@t:sessions.modal.title@@</h2>
+    <div class="modal-hint" id="edit-meta-hint">@@t:sessions.modal.hint@@</div>
     <div class="modal-error" id="edit-meta-error"></div>
     <div class="field">
-      <label for="em-driver">FAHRER</label>
+      <label for="em-driver">@@t:upload.driver@@</label>
       <input type="text" id="em-driver" maxlength="200" autocomplete="off">
     </div>
     <div class="field">
-      <label for="em-bike">BIKE</label>
+      <label for="em-bike">@@t:upload.bike@@</label>
       <input type="text" id="em-bike" maxlength="200" autocomplete="off">
     </div>
     <div class="field">
-      <label for="em-track">STRECKE</label>
+      <label for="em-track">@@t:upload.track@@</label>
       <input type="text" id="em-track" maxlength="200" autocomplete="off">
     </div>
     <div class="field">
-      <label for="em-date">DATUM (YYYY-MM-DD)</label>
+      <label for="em-date">@@t:sessions.modal.date@@</label>
       <input type="date" id="em-date">
     </div>
     <div class="field">
-      <label for="em-notes">NOTIZEN</label>
+      <label for="em-notes">@@t:upload.notes@@</label>
       <textarea id="em-notes" maxlength="5000"></textarea>
     </div>
 
     <!-- v21.35 — Kanal-Zuordnung (Admin). Lazy-loaded per fetch nach Modal-Open.
          Wird ausgeblendet wenn das Lap keine Zusatz-Kanäle hat. -->
     <div class="em-roles-block" id="em-roles-block">
-      <div class="em-roles-divider">STANDARDKANAL-ZUORDNUNG (FÜR AI-COACH-ANALYSEN)</div>
-      <div class="em-roles-status" id="em-roles-status">Lade Kanäle…</div>
+      <div class="em-roles-divider">@@t:sessions.modal.roles@@</div>
+      <div class="em-roles-status" id="em-roles-status">@@t:sessions.modal.loading_channels@@</div>
       <div class="em-roles-grid" id="em-roles-grid"></div>
     </div>
 
     <div class="modal-actions">
-      <button type="button" class="btn small secondary" id="em-cancel">ABBRECHEN</button>
-      <button type="button" class="btn small" id="em-save">SPEICHERN</button>
+      <button type="button" class="btn small secondary" id="em-cancel">@@t:btn.cancel_caps@@</button>
+      <button type="button" class="btn small" id="em-save">@@t:btn.save_caps@@</button>
     </div>
   </div>
 </div>
@@ -455,7 +453,7 @@ applyFilter();
   function rolesReset(){
     rolesGrid.innerHTML = '';
     rolesStatus.classList.remove('hidden');
-    rolesStatus.textContent = 'Lade Kanäle…';
+    rolesStatus.textContent = @@j:sessions.modal.loading_channels@@;
     rolesRegistry = null;
     rolesLoaded = false;
     rolesBlock.style.display = '';
@@ -471,7 +469,7 @@ applyFilter();
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
-        rolesStatus.textContent = data.error || ('Laden fehlgeschlagen (HTTP ' + resp.status + ').');
+        rolesStatus.textContent = data.error || @@j:sessions.err.load_http@@.replace('{status}', resp.status);
         return;
       }
       const available = data.available_channels || [];
@@ -479,7 +477,7 @@ applyFilter();
       const current   = data.channel_roles || {};
       rolesRegistry = registry;
       if (!available.length || !registry.length) {
-        rolesStatus.textContent = 'Diese Runde hat keine Datenkanäle, die zugeordnet werden könnten.';
+        rolesStatus.textContent = @@j:sessions.modal.no_channels@@;
         rolesGrid.innerHTML = '';
         rolesLoaded = true;
         return;
@@ -490,7 +488,7 @@ applyFilter();
       // drunter zu zeigen). Beim Speichern landet der Vorschlag dann als
       // explizite Zuordnung in der DB.
       const rows = registry.map(role => {
-        const opts = ['<option value="">— nicht zugeordnet —</option>'];
+        const opts = ['<option value="">' + escapeHTML(@@j:upload.unassigned@@) + '</option>'];
         const persistedId = current[role.id] || '';
         const effectiveId = persistedId || (role.suggested || '');
         for (const ch of available) {
@@ -508,7 +506,7 @@ applyFilter();
       rolesGrid.innerHTML = rows.join('');
       rolesLoaded = true;
     } catch (e) {
-      rolesStatus.textContent = 'Fehler beim Laden: ' + (e && e.message ? e.message : e);
+      rolesStatus.textContent = @@j:sessions.err.load@@ + ' ' + (e && e.message ? e.message : e);
     }
   }
   function rolesCollect(){
@@ -543,9 +541,9 @@ applyFilter();
     errBox.classList.remove('active'); errBox.textContent = '';
     const lapCount = parseInt(btn.dataset.lapCount, 10);
     if (Number.isFinite(lapCount) && lapCount > 1) {
-      hintBox.textContent = `Änderung gilt für alle ${lapCount} Runden dieser Session.`;
+      hintBox.textContent = @@j:sessions.modal.hint_n@@.replace('{n}', lapCount);
     } else {
-      hintBox.textContent = 'Änderung gilt für alle Runden dieser Session.';
+      hintBox.textContent = @@j:sessions.modal.hint@@;
     }
     modal.classList.add('active');
     rolesReset();
@@ -578,7 +576,7 @@ applyFilter();
       const text = await resp.text();
       let data; try { data = JSON.parse(text); } catch { data = {ok:false, error:text||('HTTP '+resp.status)}; }
       if (!resp.ok || !data.ok) {
-        errBox.textContent = data.error || ('Speichern (Meta) fehlgeschlagen (HTTP ' + resp.status + ').');
+        errBox.textContent = data.error || @@j:sessions.err.save_meta@@.replace('{status}', resp.status);
         errBox.classList.add('active');
         btnSave.disabled = false; btnCancel.disabled = false;
         return;
@@ -597,7 +595,7 @@ applyFilter();
         const rtext = await rresp.text();
         let rdata; try { rdata = JSON.parse(rtext); } catch { rdata = {ok:false, error:rtext||('HTTP '+rresp.status)}; }
         if (!rresp.ok || !rdata.ok) {
-          errBox.textContent = rdata.error || ('Speichern (Standardkanal-Zuordnung) fehlgeschlagen (HTTP ' + rresp.status + ').');
+          errBox.textContent = rdata.error || @@j:sessions.err.save_roles@@.replace('{status}', rresp.status);
           errBox.classList.add('active');
           btnSave.disabled = false; btnCancel.disabled = false;
           return;
@@ -606,7 +604,7 @@ applyFilter();
       // Reload to reflect changes everywhere
       window.location.reload();
     } catch (e) {
-      errBox.textContent = 'Netzwerk-/Server-Fehler: ' + (e && e.message ? e.message : e);
+      errBox.textContent = @@j:sessions.err.network@@ + ' ' + (e && e.message ? e.message : e);
       errBox.classList.add('active');
       btnSave.disabled = false; btnCancel.disabled = false;
     }

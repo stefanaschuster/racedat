@@ -45,6 +45,8 @@
 // ============================================================================
 (function(){
   'use strict';
+  // Texte kommen von der Seite (window.RD_TX, aus texts.json); deutscher Fallback.
+  function tx(key, fallback){ return (window.RD_TX && window.RD_TX[key]) || fallback; }
 
   function createSpeedChart(cfg){
     cfg = cfg || {};
@@ -487,7 +489,7 @@
 
     if (modalEl && tbodyEl){
       if (hintEl){
-        hintEl.textContent = (extras.length + 1) + ' Kanäle verfügbar';
+        hintEl.textContent = tx('ch.available', '{n} Kanäle verfügbar').replace('{n}', extras.length + 1);
       }
       function speedDescriptor(){
         const arr = data.speed || [];
@@ -514,7 +516,7 @@
           !query || (ch.name + ' ' + (ch.unit||'')).toLowerCase().includes(query)
         );
         if (!filtered.length){
-          tbodyEl.innerHTML = '<div class="ch-empty">KEINE TREFFER</div>';
+          tbodyEl.innerHTML = '<div class="ch-empty">' + tx('ch.no_match', 'KEINE TREFFER') + '</div>';
           return;
         }
         let rows = '';

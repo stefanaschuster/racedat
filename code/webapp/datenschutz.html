@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Datenschutz · Racedat</title>
+<title>@@t:privacy.title@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -37,123 +37,77 @@ footer a:hover{color:var(--accent)}
   h2{font-size:20px}
   .block{padding:16px}
 }
+.langnote{background:var(--bg-2,#141414);border-left:3px solid var(--accent,#00d4ff);padding:10px 14px;margin:0 0 28px;font-size:13px;color:var(--ink-dim,#a0a0a0)}
+.langnote:empty{display:none}
 </style>
 </head>
 <body>
 {{HEADER}}
 <div class="page">
-  <div class="eyebrow">Rechtliches</div>
-  <h1>DATENSCHUTZERKLÄRUNG</h1>
-  <div class="stand">Stand: <span data-legal="stand">…</span></div>
+  <div class="eyebrow">@@t:legal.eyebrow@@</div>
+  <h1>@@t:privacy.h1@@</h1>
+  <div class="stand">@@t:privacy.stand@@ <span data-legal="stand">…</span></div>
+  <p class="langnote">@@t:legal.binding@@</p>
 
-  <h2>1. Verantwortlicher</h2>
+  <h2>@@t:privacy.s1@@</h2>
   <div class="block">
     <p><strong data-legal="name">…</strong></p>
     <p data-legal="strasse">…</p>
     <p data-legal="plzOrt">…</p>
-    <p>E-Mail: <a data-legal-mailto href="#">…</a></p>
+    <p>@@t:legal.email@@ <a data-legal-mailto href="#">…</a></p>
   </div>
-  <p>Ein Datenschutzbeauftragter ist nicht benannt, da die gesetzlichen
-     Voraussetzungen für eine Benennungspflicht nicht vorliegen.</p>
+  <p>@@t:privacy.s1.dpo@@</p>
 
-  <h2>2. Hosting</h2>
-  <p>Diese Website wird gehostet bei:
+  <h2>@@t:privacy.s2@@</h2>
+  <p>@@t:privacy.s2.a@@
      <strong data-legal="hosterName">…</strong>,
      <span data-legal="hosterAnschrift">…</span>.
-     Beim Aufruf der Website verarbeitet der Server technisch bedingt
-     Verbindungsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite,
-     Browser-Kennung). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
-     (berechtigtes Interesse am sicheren und stabilen Betrieb).</p>
+     @@t:privacy.s2.b@@</p>
 
-  <h2>3. Nutzerkonto und Registrierung</h2>
-  <p>Für das Hochladen und Verwalten von Sessions ist ein Nutzerkonto
-     erforderlich. Bei der Registrierung verarbeiten wir:</p>
+  <h2>@@t:privacy.s3@@</h2>
+  <p>@@t:privacy.s3.intro@@</p>
   <ul>
-    <li><strong>E-Mail-Adresse</strong> — als Login-Kennung und zur
-        Bestätigung der Registrierung (Double-Opt-In per Bestätigungslink,
-        24 Stunden gültig)</li>
-    <li><strong>Passwort</strong> — ausschließlich als kryptografischer
-        Hash (PBKDF2-SHA256) gespeichert, niemals im Klartext</li>
-    <li><strong>Zeitpunkt der Registrierung und der E-Mail-Bestätigung</strong></li>
+    <li>@@h:privacy.s3.li1@@</li>
+    <li>@@h:privacy.s3.li2@@</li>
+    <li>@@h:privacy.s3.li3@@</li>
   </ul>
-  <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung des
-     Nutzerkontos). Das Konto kann jederzeit durch Nachricht an die oben
-     genannte E-Mail-Adresse gelöscht werden; dabei werden auch die
-     zugehörigen Profildaten und Uploads entfernt.</p>
+  <p>@@t:privacy.s3.basis@@</p>
 
-  <h2>4. E-Mail-Versand über Brevo</h2>
-  <p>Für den Versand von Bestätigungs-E-Mails (Registrierung) nutzen wir den
-     Dienst <strong>Brevo</strong> (Sendinblue GmbH, Köpenicker Str. 126,
-     10179 Berlin) als Auftragsverarbeiter nach Art. 28 DSGVO. Dabei wird
-     die E-Mail-Adresse des Empfängers an Brevo übermittelt.
-     Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Weitere Informationen:
-     <a href="https://www.brevo.com/de/legal/privacypolicy/" rel="noopener"
-        target="_blank">Datenschutzerklärung von Brevo</a>.</p>
+  <h2>@@t:privacy.s4@@</h2>
+  <p>@@h:privacy.s4.text@@</p>
 
-  <h2>5. Profil, Fahrerfoto und Motorradbilder</h2>
-  <p>Im Profil können freiwillig weitere Angaben hinterlegt werden
-     (z.B. Name, Motorräder) sowie ein Fahrerfoto und Bilder der eigenen
-     Motorräder hochgeladen werden. Diese Bilder werden unverändert
-     gespeichert — enthaltene Metadaten (z.B. EXIF-Daten wie Aufnahmeort
-     und -zeit) werden nicht automatisch entfernt. Bitte lade nur Bilder
-     hoch, deren Veröffentlichung du selbst verantworten kannst.
-     Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO; die Angaben sind
-     freiwillig und können im Profil jederzeit geändert oder entfernt
-     werden.</p>
+  <h2>@@t:privacy.s5@@</h2>
+  <p>@@t:privacy.s5.text@@</p>
 
-  <h2>6. Hochgeladene Sessions und Telemetriedaten</h2>
-  <p>Kernfunktion der Website ist das Hochladen und Auswerten von
-     Renn-Telemetriedaten (z.B. Rundenzeiten, GPS-Spuren,
-     Fahrzeugdaten aus Logger-Dateien). Diese Daten können
-     Rückschlüsse auf Ort und Zeit des Aufenthalts der hochladenden Person
-     zulassen. Die Uploads werden dem jeweiligen Nutzerkonto zugeordnet
-     gespeichert und sind je nach Funktion für andere angemeldete Nutzer
-     sichtbar (z.B. Vergleiche, Bestenlisten). Rechtsgrundlage ist
-     Art. 6 Abs. 1 lit. b DSGVO. Uploads können jederzeit selbst gelöscht
-     werden.</p>
+  <h2>@@t:privacy.s6@@</h2>
+  <p>@@t:privacy.s6.text@@</p>
 
-  <h2>7. Aktivitätsprotokoll und IP-Adressen</h2>
-  <p>Sicherheitsrelevante Aktionen (Login, Registrierung, Uploads,
-     Änderungen) werden mit Zeitstempel, Nutzerkennung und
-     <strong>IP-Adresse</strong> protokolliert. Zweck ist die
-     Missbrauchserkennung und die Absicherung des Betriebs
-     (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolleinträge werden
-     automatisch nach 30 Tagen gelöscht.</p>
+  <h2>@@t:privacy.s7@@</h2>
+  <p>@@h:privacy.s7.text@@</p>
 
-  <h2>8. Cookies</h2>
-  <p>Die Website verwendet ausschließlich ein technisch notwendiges
-     Login-Cookie (Session-Token), um angemeldete Nutzer zu erkennen.
-     Es werden keine Tracking- oder Marketing-Cookies gesetzt und keine
-     Analyse-Dienste Dritter eingebunden. Rechtsgrundlage ist
-     § 25 Abs. 2 Nr. 2 TDDDG i.V.m. Art. 6 Abs. 1 lit. b DSGVO.</p>
+  <h2>@@t:privacy.s8@@</h2>
+  <p>@@h:privacy.s8.text@@</p>
 
-  <h2>9. Externe Schriftarten</h2>
-  <p>Zur Darstellung werden Schriftarten von Google Fonts geladen. Dabei
-     wird die IP-Adresse des aufrufenden Geräts an Google übermittelt.
-     Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (einheitliche
-     Darstellung). Wer das vermeiden möchte, kann die Seite mit blockierten
-     Drittanbieter-Anfragen nutzen — die Funktion bleibt erhalten.</p>
+  <h2>@@t:privacy.s9@@</h2>
+  <p>@@t:privacy.s9.text@@</p>
 
-  <h2>10. Deine Rechte</h2>
-  <p>Du hast gegenüber dem Verantwortlichen folgende Rechte hinsichtlich
-     deiner personenbezogenen Daten:</p>
+  <h2>@@t:privacy.s10@@</h2>
+  <p>@@t:privacy.s10.intro@@</p>
   <ul>
-    <li>Auskunft (Art. 15 DSGVO)</li>
-    <li>Berichtigung (Art. 16 DSGVO)</li>
-    <li>Löschung (Art. 17 DSGVO)</li>
-    <li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
-    <li>Datenübertragbarkeit (Art. 20 DSGVO)</li>
-    <li>Widerspruch gegen die Verarbeitung (Art. 21 DSGVO)</li>
+    <li>@@t:privacy.s10.r1@@</li>
+    <li>@@t:privacy.s10.r2@@</li>
+    <li>@@t:privacy.s10.r3@@</li>
+    <li>@@t:privacy.s10.r4@@</li>
+    <li>@@t:privacy.s10.r5@@</li>
+    <li>@@t:privacy.s10.r6@@</li>
   </ul>
-  <p>Zur Ausübung genügt eine formlose Nachricht an
+  <p>@@t:privacy.s10.how@@
      <a data-legal-mailto href="#">…</a>.</p>
 
-  <h2>11. Beschwerderecht bei der Aufsichtsbehörde</h2>
-  <p>Du hast das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu
-     beschweren. Zuständig für den Verantwortlichen ist:</p>
+  <h2>@@t:privacy.s11@@</h2>
+  <p>@@t:privacy.s11.text@@</p>
   <div class="block">
-    <p><strong>Der Landesbeauftragte für den Datenschutz und die
-       Informationsfreiheit Baden-Württemberg</strong></p>
+    <p><strong>@@t:privacy.s11.authority@@</strong></p>
     <p>Lautenschlagerstraße 20, 70173 Stuttgart</p>
     <p><a href="https://www.baden-wuerttemberg.datenschutz.de" rel="noopener"
           target="_blank">www.baden-wuerttemberg.datenschutz.de</a></p>
@@ -161,7 +115,7 @@ footer a:hover{color:var(--accent)}
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></span>
+    <span><a href="/impressum">@@t:foot.imprint@@</a> · <a href="/datenschutz">@@t:foot.privacy@@</a></span>
   </footer>
 </div>
 <script src="/static/legal_data.js"></script>

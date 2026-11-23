@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{DISPLAY_NAME}} · Profil · Racedat</title>
+<title>{{DISPLAY_NAME}} · @@t:title.profile@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -173,34 +173,31 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   {{SELF_HINT}}
 
-  <div class="eyebrow">Fahrer-Profil</div>
+  <div class="eyebrow">@@t:profile.public.eyebrow@@</div>
   <h1>{{DISPLAY_NAME}}</h1>
-  <div class="subtitle">
-    Öffentliche Profil-Ansicht. Fahrername, Motorräder und Anzahl
-    hochgeladener Runden — nur zur Anzeige, nichts editierbar.
-  </div>
+  <div class="subtitle">@@t:profile.public.subtitle@@</div>
 
   <div class="section-title">
-    <h2>FAHRER</h2>
+    <h2>@@t:upload.driver@@</h2>
     <span class="num">READ-ONLY</span>
   </div>
   <div class="profile-card">
     <div class="profile-img-wrap">{{DRIVER_IMG}}</div>
     <div class="profile-meta">
       <div class="display-name">{{DISPLAY_NAME}}</div>
-      <div class="stats">{{LAP_COUNT}} hochgeladene Runde(n)</div>
+      <div class="stats">{{LAP_COUNT}} @@t:profile.public.uploaded_laps@@</div>
     </div>
   </div>
 
   <div class="section-title">
-    <h2>MOTORRÄDER</h2>
-    <span class="num">AKTUELL-BIKE LILA MARKIERT</span>
+    <h2>@@t:profile.bikes@@</h2>
+    <span class="num">@@t:profile.public.bikes_hint@@</span>
   </div>
   {{BIKES_HTML}}
 
   <div class="section-title">
-    <h2>BESTZEITEN</h2>
-    <span class="num">SCHNELLSTE RUNDE PRO STRECKE</span>
+    <h2>@@t:nav.records@@</h2>
+    <span class="num">@@t:profile.best_hint@@</span>
   </div>
   {{BEST_LAPS_HTML}}
 
@@ -208,7 +205,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></span>
+    <span><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></span>
     <span>{{NOW}}</span>
   </footer>
 </div>

@@ -25,6 +25,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 import webserver as ws
+from texts import T
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE / "static" / "m" / "index.html"
@@ -63,7 +64,7 @@ def display_name(user_id: Optional[int], fallback: str = "") -> str:
             return name
         u = ws.AppState.db.get_user(int(user_id)) or {}
         email = u.get("email") or ""
-        return email.split("@", 1)[0] if "@" in email else (fallback or f"Fahrer #{user_id}")
+        return email.split("@", 1)[0] if "@" in email else (fallback or T("m.driver_n", n=user_id))
     except Exception:
         return fallback
 
@@ -157,7 +158,7 @@ def laps(request: Request) -> JSONResponse:
         return JSONResponse({"laps": all_laps(current_user(request))})
     except Exception as e:
         traceback.print_exc(file=sys.stderr)
-        return err(500, f"Runden konnten nicht geladen werden: {e}")
+        return err(500, T("m.err.laps", e=e))
 
 
 @router.get("/m/api/records")
@@ -189,7 +190,7 @@ def records(request: Request) -> JSONResponse:
 def own_profile(request: Request) -> JSONResponse:
     user = current_user(request)
     if not user:
-        return err(401, "Bitte anmelden")
+        return err(401, T("m.err.login"))
     prof = ws.AppState.db.get_profile(user["id"])
     bikes = ws.AppState.db.list_bikes(user["id"])
     return JSONResponse({
@@ -204,7 +205,7 @@ def own_profile(request: Request) -> JSONResponse:
 @router.get("/m/api/driver/{user_id}")
 def driver(user_id: int, request: Request) -> JSONResponse:
     if not ws.AppState.db.get_user(user_id):
-        return err(404, "Profil nicht gefunden")
+        return err(404, T("profile.not_found"))
     prof = ws.AppState.db.get_profile(user_id)
     bikes = ws.AppState.db.list_bikes(user_id)
     viewer = current_user(request)
@@ -222,7 +223,7 @@ def driver(user_id: int, request: Request) -> JSONResponse:
 @router.get("/m/api/roles")
 def roles() -> JSONResponse:
     return JSONResponse({"roles": [
-        {"id": r["id"], "label": r.get("label", r["id"]), "description": r.get("description", "")}
+        {"id": r["id"], "label": ws.role_label(r), "description": ws.role_description(r)}
         for r in ws.CHANNEL_ROLES
     ]})
 
@@ -238,8 +239,8 @@ def _step1(form: dict, user_id: int) -> dict:
     for role in ws.CHANNEL_ROLES:
         role_list.append({
             "id": role["id"],
-            "label": role.get("label", role["id"]),
-            "description": role.get("description", ""),
+            "label": ws.role_label(role),
+            "description": ws.role_description(role),
             "suggested": ws.suggest_channel(role, available) or "",
         })
     laps_sorted = sorted(p["laps"], key=lambda lp: lp["duration_s"])
@@ -261,15 +262,15 @@ async def upload(request: Request) -> JSONResponse:
     """Rohdaten der Datei im Body, Name und Metadaten als Query-Parameter."""
     user = current_user(request)
     if not user:
-        return err(401, "Bitte anmelden")
+        return err(401, T("m.err.login"))
     cl = request.headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > ws.MAX_UPLOAD_BYTES:
-        return err(413, f"Datei zu groß (max. {ws.MAX_UPLOAD_BYTES // 1048576} MB)")
+        return err(413, T("m.err.too_large", mb=ws.MAX_UPLOAD_BYTES // 1048576))
     data = await request.body()
     if len(data) > ws.MAX_UPLOAD_BYTES:
-        return err(413, f"Datei zu groß (max. {ws.MAX_UPLOAD_BYTES // 1048576} MB)")
+        return err(413, T("m.err.too_large", mb=ws.MAX_UPLOAD_BYTES // 1048576))
     if not data:
-        return err(400, "Bitte eine Datei auswählen.")
+        return err(400, T("err.pick_file"))
     q = request.query_params
     name = os.path.basename(q.get("name", "") or "")
     form: dict[str, Any] = {"file": (name, data)}
@@ -287,7 +288,7 @@ async def upload(request: Request) -> JSONResponse:
         return err(400, str(e))
     except Exception as e:
         traceback.print_exc(file=sys.stderr)
-        return err(500, f"Interner Fehler: {type(e).__name__}: {e}")
+        return err(500, T("err.internal", e=f"{type(e).__name__}: {e}"))
     try:
         ws.debuglog.log("action.session.upload.step1.ok", user=user["email"],
                         pending_id=result["pending_id"], via="mobile")

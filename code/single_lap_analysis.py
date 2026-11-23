@@ -29,6 +29,8 @@ from dataclasses import dataclass, asdict
 from typing import List, Dict, Any
 import numpy as np
 
+from texts import T
+
 
 # -------- Thresholds (tweakable; sent to the frontend for consistent badges)
 
@@ -300,7 +302,7 @@ def _empty_result():
             "n_accel_zones": 0,
         },
         "assessment": {
-            "headline": "Zu wenige Daten für eine Auswertung.",
+            "headline": T("sla.too_little"),
             "points": [],
         },
         "thresholds": {
@@ -347,20 +349,17 @@ def _build_assessment(braking_zones, accel_zones, core_stats) -> Dict[str, Any]:
     warn_ratio = (warn_count + bad_count) / (4 * total_zones)
 
     if bad_ratio < 0.05 and warn_ratio < 0.20:
-        headline = (f"Saubere Runde. {n_b} Bremszone(n) und {n_a} Beschleunigungs"
-                    f"phase(n) sehen gut aus.")
+        headline = T("sla.h.clean", nb=n_b, na=n_a)
     elif bad_ratio < 0.15:
-        headline = (f"Solide Runde mit ein paar Verbesserungspunkten "
-                    f"({warn_count} Warnung(en), {bad_count} grobe(r) Fehler).")
+        headline = T("sla.h.solid", warn=warn_count, bad=bad_count)
     else:
-        headline = (f"Deutliche Verbesserungspunkte: {bad_count} Probleme über "
-                    f"{n_b + n_a} Phasen verteilt.")
+        headline = T("sla.h.poor", bad=bad_count, n=n_b + n_a)
 
     # --- Bremsen-Punkte ---
     if n_b == 0:
         points.append({
             "kind": "neutral",
-            "text": "Keine klaren Bremszonen erkannt – evtl. sehr flüssige Strecke."
+            "text": T("sla.no_brake")
         })
     else:
         # Rollphase nach Bremsen
@@ -369,24 +368,20 @@ def _build_assessment(braking_zones, accel_zones, core_stats) -> Dict[str, Any]:
                                key=lambda z: z["roll_distance_m"])
             points.append({
                 "kind": "bad",
-                "text": (f"Beim Bremsen wird {b_roll['bad']}× nicht bis zum "
-                         f"Scheitelpunkt durchgezogen — "
-                         f"längste Rollphase {worst_b_roll['roll_distance_m']:.0f} m "
-                         f"bei Bremszone #{braking_zones.index(worst_b_roll) + 1}."),
+                "text": T("sla.brake_roll_bad", n=b_roll['bad'], m=f"{worst_b_roll['roll_distance_m']:.0f}",
+                          zone=braking_zones.index(worst_b_roll) + 1),
                 "zone_kind": "brake",
                 "zone_idx": braking_zones.index(worst_b_roll),
             })
         elif b_roll["warn"] >= 1:
             points.append({
                 "kind": "warn",
-                "text": (f"In {b_roll['warn']} von {n_b} Bremszone(n) entsteht eine "
-                         f"kleine Rollphase vor dem Scheitelpunkt — versuche bis zur "
-                         f"Kurvenmitte am Bremshebel zu bleiben."),
+                "text": T("sla.brake_roll_warn", n=b_roll['warn'], total=n_b),
             })
         else:
             points.append({
                 "kind": "good",
-                "text": "Bremsung geht in allen Zonen bis zum Scheitelpunkt durch — sauberes Trail Braking.",
+                "text": T("sla.brake_roll_good"),
             })
 
         # Glättung der Verzögerung
@@ -394,23 +389,21 @@ def _build_assessment(braking_zones, accel_zones, core_stats) -> Dict[str, Any]:
             worst_b_sm = max(braking_zones, key=lambda z: z["smoothness"])
             points.append({
                 "kind": "bad",
-                "text": (f"Verzögerungsverlauf ist {b_smooth['bad']}× unruhig — "
-                         f"in Bremszone #{braking_zones.index(worst_b_sm) + 1} "
-                         f"wird der Bremshebel sichtbar moduliert."),
+                "text": T("sla.brake_smooth_bad", n=b_smooth['bad'], zone=braking_zones.index(worst_b_sm) + 1),
                 "zone_kind": "brake",
                 "zone_idx": braking_zones.index(worst_b_sm),
             })
         elif b_smooth["warn"] >= 1:
             points.append({
                 "kind": "warn",
-                "text": f"In {b_smooth['warn']} Bremszone(n) leicht ruckelige Verzögerung.",
+                "text": T("sla.brake_smooth_warn", n=b_smooth['warn']),
             })
 
     # --- Beschleunigungs-Punkte ---
     if n_a == 0:
         points.append({
             "kind": "neutral",
-            "text": "Keine klaren Beschleunigungsphasen erkannt."
+            "text": T("sla.no_accel")
         })
     else:
         if a_roll["bad"] >= 1:
@@ -418,39 +411,34 @@ def _build_assessment(braking_zones, accel_zones, core_stats) -> Dict[str, Any]:
                                key=lambda z: z["apex_gas_distance_m"])
             points.append({
                 "kind": "bad",
-                "text": (f"Nach dem Scheitelpunkt wird {a_roll['bad']}× zu spät "
-                         f"ans Gas gegangen — längste Rollphase "
-                         f"{worst_a_roll['apex_gas_distance_m']:.0f} m "
-                         f"in Phase #{accel_zones.index(worst_a_roll) + 1}."),
+                "text": T("sla.accel_roll_bad", n=a_roll['bad'], m=f"{worst_a_roll['apex_gas_distance_m']:.0f}",
+                          zone=accel_zones.index(worst_a_roll) + 1),
                 "zone_kind": "accel",
                 "zone_idx": accel_zones.index(worst_a_roll),
             })
         elif a_roll["warn"] >= 1:
             points.append({
                 "kind": "warn",
-                "text": (f"In {a_roll['warn']} von {n_a} Phase(n) entsteht eine "
-                         f"kleine Rollphase zwischen Scheitelpunkt und Gas-Auf."),
+                "text": T("sla.accel_roll_warn", n=a_roll['warn'], total=n_a),
             })
         else:
             points.append({
                 "kind": "good",
-                "text": "Direkt nach dem Scheitelpunkt geht es überall ans Gas — gutes Timing.",
+                "text": T("sla.accel_roll_good"),
             })
 
         if a_smooth["bad"] >= 1:
             worst_a_sm = max(accel_zones, key=lambda z: z["smoothness"])
             points.append({
                 "kind": "bad",
-                "text": (f"Gasaufzug ist {a_smooth['bad']}× unstet — "
-                         f"in Phase #{accel_zones.index(worst_a_sm) + 1} "
-                         f"sieht das nach mehrfachem Gas-Auf-Zu aus."),
+                "text": T("sla.accel_smooth_bad", n=a_smooth['bad'], zone=accel_zones.index(worst_a_sm) + 1),
                 "zone_kind": "accel",
                 "zone_idx": accel_zones.index(worst_a_sm),
             })
         elif a_smooth["warn"] >= 1:
             points.append({
                 "kind": "warn",
-                "text": f"In {a_smooth['warn']} Beschleunigungsphase(n) leicht unstetiger Speed-Anstieg.",
+                "text": T("sla.accel_smooth_warn", n=a_smooth['warn']),
             })
 
     # --- Kurz-Note zur Top-Speed --------
@@ -458,8 +446,7 @@ def _build_assessment(braking_zones, accel_zones, core_stats) -> Dict[str, Any]:
     if top > 0:
         points.append({
             "kind": "neutral",
-            "text": f"Höchstgeschwindigkeit: {top:.0f} km/h bei "
-                    f"{core_stats['top_speed_distance_m']/1000:.2f} km."
+            "text": T("sla.top_speed", v=f"{top:.0f}", km=f"{core_stats['top_speed_distance_m']/1000:.2f}")
         })
 
     return {

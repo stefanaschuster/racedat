@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Impressum · Racedat</title>
+<title>@@t:imprint.title@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -33,50 +33,45 @@ footer a:hover{color:var(--accent)}
   h2{font-size:20px}
   .block{padding:16px}
 }
+.langnote{background:var(--bg-2,#141414);border-left:3px solid var(--accent,#00d4ff);padding:10px 14px;margin:0 0 28px;font-size:13px;color:var(--ink-dim,#a0a0a0)}
+.langnote:empty{display:none}
 </style>
 </head>
 <body>
 {{HEADER}}
 <div class="page">
-  <div class="eyebrow">Rechtliches</div>
-  <h1>IMPRESSUM</h1>
+  <div class="eyebrow">@@t:legal.eyebrow@@</div>
+  <h1>@@t:imprint.h1@@</h1>
+  <p class="langnote">@@t:legal.binding@@</p>
 
-  <h2>Angaben gemäß § 5 DDG</h2>
+  <h2>@@t:imprint.ddg@@</h2>
   <div class="block">
     <p><strong data-legal="name">…</strong></p>
     <p data-legal="strasse">…</p>
     <p data-legal="plzOrt">…</p>
   </div>
 
-  <h2>Kontakt</h2>
+  <h2>@@t:imprint.contact@@</h2>
   <div class="block">
-    <p>E-Mail: <a data-legal-mailto href="#">…</a></p>
-    <p data-legal-row><span>Telefon: </span><span data-legal="telefon"></span></p>
+    <p>@@t:legal.email@@ <a data-legal-mailto href="#">…</a></p>
+    <p data-legal-row><span>@@t:legal.phone@@ </span><span data-legal="telefon"></span></p>
   </div>
 
-  <h2>Art des Angebots</h2>
+  <h2>@@t:imprint.kind@@</h2>
   <p data-legal="betriebsart">…</p>
 
-  <h2>Verantwortlich für den Inhalt</h2>
-  <p><span data-legal="name">…</span>, Anschrift wie oben.</p>
+  <h2>@@t:imprint.responsible@@</h2>
+  <p><span data-legal="name">…</span>@@t:imprint.address_above@@</p>
 
-  <h2>Haftung für Inhalte</h2>
-  <p>Die Inhalte dieser Seiten wurden mit Sorgfalt erstellt. Für Richtigkeit,
-     Vollständigkeit und Aktualität der Inhalte wird jedoch keine Gewähr
-     übernommen. Nutzerinnen und Nutzer können eigene Inhalte (Sessions,
-     Rundendaten, Profil- und Motorradbilder) hochladen; für diese Inhalte
-     sind die jeweiligen Nutzer verantwortlich. Rechtswidrige Inhalte werden
-     nach Kenntnisnahme entfernt — Hinweise gern an die oben genannte
-     E-Mail-Adresse.</p>
+  <h2>@@t:imprint.liab_content@@</h2>
+  <p>@@t:imprint.liab_content.text@@</p>
 
-  <h2>Haftung für Links</h2>
-  <p>Diese Seite kann Links zu externen Websites Dritter enthalten, auf deren
-     Inhalte kein Einfluss besteht. Für die Inhalte der verlinkten Seiten ist
-     stets der jeweilige Anbieter verantwortlich.</p>
+  <h2>@@t:imprint.liab_links@@</h2>
+  <p>@@t:imprint.liab_links.text@@</p>
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></span>
+    <span><a href="/impressum">@@t:foot.imprint@@</a> · <a href="/datenschutz">@@t:foot.privacy@@</a></span>
   </footer>
 </div>
 <script src="/static/legal_data.js"></script>

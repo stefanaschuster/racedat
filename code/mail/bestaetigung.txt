@@ -1,9 +1,9 @@
-Betreff: Racedat — E-Mail-Adresse bestätigen
+Betreff: @@h:mail.verify.subject@@
 
-Willkommen bei Racedat!
+@@h:mail.verify.welcome@@
 
-Bitte bestätige deine E-Mail-Adresse über diesen Link (gültig 24 Stunden):
+@@h:mail.verify.text@@
 
 {link}
 
-Falls du dich nicht registriert hast, kannst du diese Mail ignorieren.
+@@h:mail.verify.ignore@@

@@ -22,6 +22,8 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
+import texts
+
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
@@ -102,7 +104,8 @@ def render_mail(template: str, **values) -> tuple[str, str, Optional[str]]:
     """Vorlage mail/<template>.txt (erste Zeile "Betreff: …", Leerzeile, Text)
     und optional mail/<template>.html. Liefert (Betreff, Text, HTML oder None)."""
     try:
-        raw = (MAIL_TEMPLATES / f"{template}.txt").read_text(encoding="utf-8")
+        # Text-Marker (@@h:key@@ / @@t:key@@) in der Sprache der Anfrage einsetzen
+        raw = texts.tr((MAIL_TEMPLATES / f"{template}.txt").read_text(encoding="utf-8"))
     except OSError as e:
         raise MailSendError(f"Mail-Vorlage {template}.txt nicht lesbar: {e}") from e
     head, _, body = raw.partition("\n")
@@ -113,7 +116,7 @@ def render_mail(template: str, **values) -> tuple[str, str, Optional[str]]:
     html_path = MAIL_TEMPLATES / f"{template}.html"
     html_body = None
     if html_path.is_file():
-        html_body = _fill(html_path.read_text(encoding="utf-8"), values, escape=True)
+        html_body = _fill(texts.tr(html_path.read_text(encoding="utf-8")), values, escape=True)
     return subject, text_body, html_body
 
 

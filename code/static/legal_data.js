@@ -26,18 +26,22 @@ const LEGAL_DATA = {
   // Wird im Impressum als Zusatz angezeigt, z.B.:
   // "Privat betriebenes, nichtkommerzielles Projekt."
   betriebsart: "Privat betriebenes, nichtkommerzielles Projekt.",
+  betriebsart_en: "Privately operated, non-commercial project.",   // englische Seite
 
   // --- Datum der letzten Aktualisierung der Datenschutzerklärung ---
-  stand: "August 2026",
+  stand: "November 2026",
+  stand_en: "November 2026",                                        // englische Seite
 };
 
 // Füllt alle Elemente mit data-legal="<key>" mit dem jeweiligen Wert.
 // Elemente mit data-legal-row werden komplett ausgeblendet, wenn der
-// Wert leer ist (z.B. Telefon).
+// Wert leer ist (z.B. Telefon). Auf der englischen Seite (<html lang="en">)
+// haben Felder mit "_en"-Variante (betriebsart_en, stand_en) Vorrang.
 document.addEventListener("DOMContentLoaded", () => {
+  const en = document.documentElement.lang === "en";
   document.querySelectorAll("[data-legal]").forEach((el) => {
     const key = el.getAttribute("data-legal");
-    const val = LEGAL_DATA[key];
+    const val = (en && LEGAL_DATA[key + "_en"] !== undefined) ? LEGAL_DATA[key + "_en"] : LEGAL_DATA[key];
     if (val === undefined) return;
     if (!val && el.hasAttribute("data-legal-row")) {
       el.style.display = "none";

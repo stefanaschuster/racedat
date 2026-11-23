@@ -15,6 +15,7 @@ import json
 from typing import Any, Dict
 
 import numpy as np
+from texts import T, channel_name
 
 from trackmap_helpers import (
     TILE_HELPERS_JS as _TILE_HELPERS_JS,
@@ -75,8 +76,7 @@ def compute_single_lap_payload(
             "analysis": {
                 "braking_zones": [], "accel_zones": [], "core_stats": {},
                 "assessment": {
-                    "headline": "Nur Rundenzeiten verfügbar "
-                                "(keine GPS-/Kanaldaten in dieser Datei).",
+                    "headline": T("sla.times_only"),
                     "points": [],
                 },
                 "thresholds": {},
@@ -175,7 +175,7 @@ def compute_single_lap_payload(
             continue
         extras_payload.append({
             "id": key,
-            "name": ch.get("name") or key,
+            "name": channel_name(ch.get("name") or key),
             "unit": ch.get("unit") or "",
             "min": float(finite.min()),
             "max": float(finite.max()),
@@ -273,7 +273,7 @@ def build_single_lap_empty_html(*, title_extra: str = "", maptiler_key: str = ""
         .replace("{{DRIVER}}", "—") \
         .replace("{{BIKE}}", "—") \
         .replace("{{TRACK}}", "—") \
-        .replace("{{SRC}}", "keine Runde geladen") \
+        .replace("{{SRC}}", "@@t:lp.no_lap_loaded@@") \
         .replace("{{TITLE_EXTRA}}", title_extra) \
         .replace("{{COACH_HREF}}", "") \
         .replace("{{COMPARE_HREF}}", "") \
@@ -284,11 +284,11 @@ def build_single_lap_empty_html(*, title_extra: str = "", maptiler_key: str = ""
 
 
 _PAGE_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Datenviewer · {{TITLE_EXTRA}}</title>
+<title>@@t:dv.title@@ · {{TITLE_EXTRA}}</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -737,51 +737,51 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <body>
 <div class="page">
   <header>
-    <div class="eyebrow">Einzelrunde · Tiefenanalyse</div>
-    <h1>DATENVIEWER</h1>
+    <div class="eyebrow">@@t:dv.eyebrow@@</div>
+    <h1>@@t:nav.viewer@@</h1>
   </header>
 
   <!-- v21.1 — Lap card: time + metadata, picker button below. Not sticky. -->
   <div class="dv-lap-card" id="dv-lap-card">
     <div class="dv-lc-time mono" id="dv-lc-time">{{LAP_TIME}}</div>
     <div class="dv-lc-meta">
-      <div class="dv-lc-row"><span class="k">STRECKE</span><span class="v" id="dv-lc-track">{{TRACK}}</span></div>
+      <div class="dv-lc-row"><span class="k">@@t:upload.track@@</span><span class="v" id="dv-lc-track">{{TRACK}}</span></div>
       <div class="dv-lc-row"><span class="k">LAP</span><span class="v" id="dv-lc-lapno">#{{LAP_NO}}</span></div>
       <div class="dv-lc-row"><span class="k">BIKE</span><span class="v" id="dv-lc-bike">{{BIKE}}</span></div>
-      <div class="dv-lc-row"><span class="k">FAHRER</span><span class="v" id="dv-lc-driver">{{DRIVER}}</span></div>
+      <div class="dv-lc-row"><span class="k">@@t:upload.driver@@</span><span class="v" id="dv-lc-driver">{{DRIVER}}</span></div>
     </div>
     <div class="dv-lc-actions">
       <button type="button" class="dv-lc-change" id="btn-load-lap">
-        <span class="bll-label">↻ ANDERE RUNDE LADEN</span>
+        <span class="bll-label">@@t:lp.load_other@@</span>
       </button>
       <a class="dv-lc-cross" id="btn-cross-link" href="{{COACH_HREF}}" hidden>→ AI COACH</a>
-      <a class="dv-lc-cross" id="btn-cross-link-compare" href="{{COMPARE_HREF}}" hidden>→ VERGLEICH</a>
+      <a class="dv-lc-cross" id="btn-cross-link-compare" href="{{COMPARE_HREF}}" hidden>@@t:lp.to_compare@@</a>
     </div>
   </div>
 
   <div class="cursor-info" id="cursor-info">
-    <div class="cell"><div class="k">Position</div><div class="v" id="ci-dist">—</div></div>
-    <div class="cell"><div class="k">Time</div><div class="v" id="ci-time">—</div></div>
-    <div class="cell"><div class="k">Speed</div><div class="v" id="ci-speed">—</div></div>
+    <div class="cell"><div class="k">@@t:ci.position@@</div><div class="v" id="ci-dist">—</div></div>
+    <div class="cell"><div class="k">@@t:ci.time@@</div><div class="v" id="ci-time">—</div></div>
+    <div class="cell"><div class="k">@@t:ci.speed@@</div><div class="v" id="ci-speed">—</div></div>
     <div id="ci-extras" style="display:contents"></div>
-    <div class="hint" id="ci-hint">Hover oder Klick auf Map/Chart → Werte an der Cursor-Position · Klick: Marker fest · ESC: lösen</div>
+    <div class="hint" id="ci-hint">@@t:ci.hint@@</div>
   </div>
 
   <div class="section-title">
-    <h2>01 · STRECKE · BESCHLEUNIGEN / BREMSEN</h2>
-    <span class="num" id="track-color-label">FARBE = LÄNGSBESCHLEUNIGUNG</span>
+    <h2>@@t:dv.s1@@</h2>
+    <span class="num" id="track-color-label">@@t:dv.color_label_default@@</span>
   </div>
   <div class="chart-toolbar" id="track-toolbar">
-    <button type="button" id="btn-pick-track-color" class="chart-btn accent">FARB-KANAL: <span id="track-color-current">Längsbeschleunigung</span></button>
+    <button type="button" id="btn-pick-track-color" class="chart-btn accent">@@t:dv.color_channel@@ <span id="track-color-current">@@t:dv.long_accel@@</span></button>
     <div class="legend" id="track-legend">
-      <div><span class="legend-swatch" style="background:linear-gradient(90deg,#103,#3aff7a)"></span>BESCHLEUNIGEN</div>
-      <div><span class="legend-swatch" style="background:#666"></span>KONSTANT</div>
-      <div><span class="legend-swatch" style="background:linear-gradient(90deg,#666,#ff3d3d)"></span>BREMSEN</div>
+      <div><span class="legend-swatch" style="background:linear-gradient(90deg,#103,#3aff7a)"></span>@@t:dv.legend.accel@@</div>
+      <div><span class="legend-swatch" style="background:#666"></span>@@t:dv.legend.const@@</div>
+      <div><span class="legend-swatch" style="background:linear-gradient(90deg,#666,#ff3d3d)"></span>@@t:dv.legend.brake@@</div>
     </div>
     <!-- v21.22 — Modus-Schalter: FARBKANAL (geschwindigkeits-/g-codiert) vs FAHRLINIE (eine dünne Linie in Rundenfarbe) -->
-    <div class="seg-switch" role="tablist" aria-label="Trackmap-Modus">
-      <button type="button" class="seg-opt active" id="tm-mode-color" role="tab" aria-selected="true">FARBKANAL</button>
-      <button type="button" class="seg-opt" id="tm-mode-line" role="tab" aria-selected="false">FAHRLINIE</button>
+    <div class="seg-switch" role="tablist" aria-label="@@t:tm.mode@@">
+      <button type="button" class="seg-opt active" id="tm-mode-color" role="tab" aria-selected="true">@@t:tm.mode.color@@</button>
+      <button type="button" class="seg-opt" id="tm-mode-line" role="tab" aria-selected="false">@@t:tm.mode.line@@</button>
     </div>
     <!-- v21.23 — Mapview-Schalter: Esri World Imagery Satelliten-Hintergrund -->
     <!-- v21.25 — Single-Button (vorher zweiteilig) -->
@@ -800,18 +800,18 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
   <div class="modal-back" id="tc-modal" hidden>
     <div class="modal" role="dialog" aria-labelledby="tc-modal-title">
       <div class="modal-head">
-        <h3 id="tc-modal-title">FARB-KANAL FÜR TRACK-MAP</h3>
-        <button type="button" class="modal-close" id="tc-modal-close" aria-label="Schließen">×</button>
+        <h3 id="tc-modal-title">@@t:tc.title@@</h3>
+        <button type="button" class="modal-close" id="tc-modal-close" aria-label="@@t:btn.close@@">×</button>
       </div>
       <div class="modal-toolbar">
-        <input type="text" id="tc-search" placeholder="Kanäle durchsuchen…">
-        <span class="modal-hint">EIN Kanal bestimmt die Streckenfarbe</span>
+        <input type="text" id="tc-search" placeholder="@@t:ch.search_ph@@">
+        <span class="modal-hint">@@t:tc.hint@@</span>
       </div>
       <div class="modal-body">
         <div class="ch-table-head">
           <div class="ch-col-on">SEL</div>
           <div class="ch-col-name">NAME</div>
-          <div class="ch-col-unit">EINHEIT</div>
+          <div class="ch-col-unit">@@t:ch.unit@@</div>
           <div class="ch-col-min">MIN</div>
           <div class="ch-col-max">MAX</div>
           <div class="ch-col-mean">⌀</div>
@@ -820,20 +820,20 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
       </div>
       <div class="modal-foot">
         <span style="flex:1"></span>
-        <button type="button" class="chart-btn primary" id="tc-apply">FERTIG</button>
+        <button type="button" class="chart-btn primary" id="tc-apply">@@t:btn.done@@</button>
       </div>
     </div>
   </div>
 
   <div class="section-title">
-    <h2>02 · DATEN VS. DISTANZ</h2>
-    <span class="num" id="chart-header-extra">SPEED · KANÄLE · ZOOM</span>
+    <h2>@@t:dv.s2@@</h2>
+    <span class="num" id="chart-header-extra">@@t:dv.s2_hint@@</span>
   </div>
   <div class="chart-toolbar" id="chart-toolbar">
-    <button type="button" id="btn-pick-channels" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="active-chan-count"></span></button>
-    <button type="button" id="btn-zoom-reset" class="chart-btn ghost" hidden title="Doppelklick im Chart resetted ebenfalls">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
+    <button type="button" id="btn-pick-channels" class="chart-btn accent">@@t:ch.pick@@ <span id="active-chan-count"></span></button>
+    <button type="button" id="btn-zoom-reset" class="chart-btn ghost" hidden title="@@t:chart.zoom_reset_title@@">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
     <div class="chart-legend" id="chart-legend"></div>
-    <span class="chart-hint">Mausrad zoomen · ziehen pannen · doppelklick reset</span>
+    <span class="chart-hint">@@t:chart.hint@@</span>
   </div>
   <svg class="chart-svg" id="speed-chart" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
 
@@ -841,18 +841,18 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
   <div class="modal-back" id="ch-modal" hidden>
     <div class="modal" role="dialog" aria-labelledby="ch-modal-title">
       <div class="modal-head">
-        <h3 id="ch-modal-title">WEITERE KANÄLE</h3>
-        <button type="button" class="modal-close" id="ch-modal-close" aria-label="Schließen">×</button>
+        <h3 id="ch-modal-title">@@t:ch.more@@</h3>
+        <button type="button" class="modal-close" id="ch-modal-close" aria-label="@@t:btn.close@@">×</button>
       </div>
       <div class="modal-toolbar">
-        <input type="text" id="ch-search" placeholder="Kanäle durchsuchen…">
+        <input type="text" id="ch-search" placeholder="@@t:ch.search_ph@@">
         <span class="modal-hint" id="ch-modal-hint"></span>
       </div>
       <div class="modal-body">
         <div class="ch-table-head">
           <div class="ch-col-on">AN</div>
           <div class="ch-col-name">NAME</div>
-          <div class="ch-col-unit">EINHEIT</div>
+          <div class="ch-col-unit">@@t:ch.unit@@</div>
           <div class="ch-col-min">MIN</div>
           <div class="ch-col-max">MAX</div>
           <div class="ch-col-mean">⌀</div>
@@ -860,15 +860,15 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <div class="ch-table-body" id="ch-table-body"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="chart-btn ghost" id="ch-clear">ALLE AUS</button>
+        <button type="button" class="chart-btn ghost" id="ch-clear">@@t:ch.all_off@@</button>
         <span style="flex:1"></span>
-        <button type="button" class="chart-btn primary" id="ch-apply">FERTIG</button>
+        <button type="button" class="chart-btn primary" id="ch-apply">@@t:btn.done@@</button>
       </div>
     </div>
   </div>
 
   <footer>
-    <span>RACEDAT · SINGLE-LAP DATENVIEWER</span>
+    <span>@@t:dv.footer@@</span>
     <span>N=500 SAMPLES</span>
   </footer>
 </div>
@@ -877,49 +877,49 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <div class="lp-modal" id="lp-modal" hidden>
   <div class="lp-modal-box">
     <div class="lp-modal-head">
-      <h3>RUNDE LADEN</h3>
-      <button type="button" class="lp-close" id="lp-modal-close" aria-label="Schließen">×</button>
+      <h3>@@t:lp.title@@</h3>
+      <button type="button" class="lp-close" id="lp-modal-close" aria-label="@@t:btn.close@@">×</button>
     </div>
     <div class="lp-tabs">
-      <button type="button" class="lp-tab active" data-lp-tab="library">AUS BIBLIOTHEK</button>
-      <button type="button" class="lp-tab" data-lp-tab="upload">LOKALE DATEI</button>
+      <button type="button" class="lp-tab active" data-lp-tab="library">@@t:lp.tab.library@@</button>
+      <button type="button" class="lp-tab" data-lp-tab="upload">@@t:lp.tab.upload@@</button>
     </div>
 
     <!-- TAB: library -->
     <div class="lp-panel" id="lp-panel-library">
       <div class="lp-prefilter" id="lp-prefilter" hidden>
-        <span class="lp-pf-label">VORFILTER STRECKE:</span>
+        <span class="lp-pf-label">@@t:lp.prefilter@@</span>
         <span class="lp-pf-value" id="lp-pf-track"></span>
-        <button type="button" class="lp-pf-clear" id="lp-pf-clear">× ENTFERNEN</button>
+        <button type="button" class="lp-pf-clear" id="lp-pf-clear">@@t:lp.prefilter_clear@@</button>
       </div>
       <div class="lp-filter">
         <div class="lp-field lp-span2">
-          <label>SUCHE</label>
-          <input type="text" id="lp-f-search" placeholder="Fahrer, Bike, Strecke, Notizen, Datei…">
+          <label>@@t:admin.search@@</label>
+          <input type="text" id="lp-f-search" placeholder="@@t:lp.search_ph@@">
         </div>
         <div class="lp-field">
-          <label>FAHRER</label>
-          <select id="lp-f-driver"><option value="">— alle —</option></select>
+          <label>@@t:upload.driver@@</label>
+          <select id="lp-f-driver"><option value="">@@t:admin.all@@</option></select>
         </div>
         <div class="lp-field">
           <label>BIKE</label>
-          <select id="lp-f-bike"><option value="">— alle —</option></select>
+          <select id="lp-f-bike"><option value="">@@t:admin.all@@</option></select>
         </div>
         <div class="lp-field">
-          <label>STRECKE</label>
-          <select id="lp-f-track"><option value="">— alle —</option></select>
+          <label>@@t:upload.track@@</label>
+          <select id="lp-f-track"><option value="">@@t:admin.all@@</option></select>
         </div>
         <div class="lp-field">
-          <label>MAX RUNDENZEIT</label>
-          <input type="text" id="lp-f-max" placeholder="z.B. 1:55.0" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?">
+          <label>@@t:lp.max_time@@</label>
+          <input type="text" id="lp-f-max" placeholder="@@t:lp.max_time_ph@@" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?">
         </div>
       </div>
       <div class="lp-results" id="lp-results">
-        <div class="lp-empty">LADE…</div>
+        <div class="lp-empty">@@t:lp.loading@@</div>
       </div>
       <div class="lp-foot">
-        <span id="lp-count">0 RUNDEN</span>
-        <span>KLICK ZUM LADEN</span>
+        <span id="lp-count">@@t:lp.count_zero@@</span>
+        <span>@@t:lp.click_to_load@@</span>
       </div>
     </div>
 
@@ -929,7 +929,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <input type="hidden" name="mode" value="upload">
         <div class="lp-upload-drop">
           <div class="lp-upload-icon">⇪</div>
-          <div class="lp-upload-title">DATEI WÄHLEN</div>
+          <div class="lp-upload-title">@@t:lp.choose_file@@</div>
           <div class="lp-upload-hint">.ses · .ld · .xrk/.xrz · .csv · .dat (I2M) · .zip (2D) — max 50 MB</div>
           <input type="file" name="file" id="lp-file-input" required
                  accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
@@ -940,12 +940,12 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <div class="lp-upload-options">
           <div class="lp-lapchoice-status" id="lp-lapchoice-status" hidden></div>
           <div class="lp-lapchoice" id="lp-lapchoice" hidden>
-            <div class="k">RUNDE WÄHLEN</div>
+            <div class="k">@@t:lp.choose_lap@@</div>
             <div class="lp-lapchoice-list" id="lp-lapchoice-list"></div>
           </div>
         </div>
         <div class="lp-upload-actions">
-          <button type="submit" class="lp-upload-submit">ANALYSIEREN →</button>
+          <button type="submit" class="lp-upload-submit">@@t:lp.analyse@@</button>
         </div>
       </form>
     </div>
@@ -1161,6 +1161,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 </style>
 
 <!-- v21.46 — Geteiltes Chart-Modul (Section 02 nutzt die Factory) -->
+<script>window.RD_TX = {"ch.available": @@j:ch.available@@, "ch.no_match": @@j:ch.no_match@@};</script>
 <script src="/static/speed_chart.js"></script>
 
 <script>
@@ -1346,13 +1347,13 @@ window.DATA = DATA;
     if (bk) params.set('bike', bk);
     if (tr) params.set('track', tr);
     if (mx !== null) params.set('max', mx);
-    box.innerHTML = '<div class="lp-empty">LADE…</div>';
+    box.innerHTML = '<div class="lp-empty">' + @@j:lp.loading@@ + '</div>';
     try {
       const r = await fetch('/api/laps?' + params.toString());
       const laps = await r.json();
-      cnt.textContent = laps.length + ' RUNDE' + (laps.length === 1 ? '' : 'N');
+      cnt.textContent = (laps.length === 1 ? @@j:lp.count_one@@ : @@j:lp.count@@).replace('{n}', laps.length);
       if (!laps.length){
-        box.innerHTML = '<div class="lp-empty">KEINE PASSENDEN RUNDEN GEFUNDEN.</div>';
+        box.innerHTML = '<div class="lp-empty">' + @@j:lp.none_found@@ + '</div>';
         return;
       }
       let html = '';
@@ -1365,7 +1366,7 @@ window.DATA = DATA;
         const ex = +(lp.extras_count || 0);
         if (ex === 0) return '';
         const assigned = new Set(lp.assigned_role_ids || []);
-        const parts = ['<span class="lp-ch-dots" aria-label="Standardkanal-Zuordnung">'];
+        const parts = ['<span class="lp-ch-dots" aria-label="@@t:sessions.channel_dots@@">'];
         for (const role of (rolesRegistry || [])){
           const on = assigned.has(role.id);
           parts.push(
@@ -1379,9 +1380,9 @@ window.DATA = DATA;
       laps.forEach(lp => {
         html += `<div class="lp-row" data-lap-id="${lp.lap_id}">
           <div class="lp-time">${fmtSec(lp.duration_s)}</div>
-          <div class="lp-meta"><div class="k">STRECKE · DATUM</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.track_date@@</div>
             <div class="v ${lp.track ? '' : 'dim'}">${escapeHTML(lp.track || '—')}${lp.session_date ? ' · ' + escapeHTML(lp.session_date) : ''}</div></div>
-          <div class="lp-meta"><div class="k">BIKE · FAHRER</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.bike_driver@@</div>
             <div class="v ${lp.bike ? '' : 'dim'}">${escapeHTML(lp.bike || '—')} · ${escapeHTML(lp.driver || '—')}</div></div>
           <div class="lp-meta"><div class="k">SESSION</div>
             <div class="v" style="font-size:12px;color:var(--ink-dim);font-family:JetBrains Mono">${escapeHTML(lp.original_filename || '')}</div>
@@ -1400,7 +1401,7 @@ window.DATA = DATA;
         });
       });
     } catch (e){
-      box.innerHTML = '<div class="lp-empty">FEHLER BEIM LADEN: ' + escapeHTML(e.message || e) + '</div>';
+      box.innerHTML = '<div class="lp-empty">' + @@j:lp.load_error@@ + ' ' + escapeHTML(e.message || e) + '</div>';
     }
   }
 
@@ -1450,7 +1451,7 @@ window.DATA = DATA;
     resetLapChoice();
     if (!choiceStat) return;
     choiceStat.hidden = false;
-    choiceStat.textContent = 'DATEI WIRD GEPARST …';
+    choiceStat.textContent = @@j:lp.parsing@@;
     if (submitBtn) submitBtn.disabled = true;
     try {
       const fd = new FormData();
@@ -1465,7 +1466,7 @@ window.DATA = DATA;
       choiceStat.hidden = true;
       if (submitBtn) submitBtn.disabled = false;
     } catch (e){
-      choiceStat.textContent = 'FEHLER: ' + (e.message || e);
+      choiceStat.textContent = @@j:lp.error@@ + ' ' + (e.message || e);
       if (submitBtn) submitBtn.disabled = false; // Fallback: Direkt-Upload (auto)
     }
   }
@@ -1475,7 +1476,7 @@ window.DATA = DATA;
     const fastest = laps[0];
     let html = `<div class="lp-lc-row selected" data-lap="auto">
       <span class="lp-lc-time">AUTO</span>
-      <span class="lp-lc-sub">SCHNELLSTE · ${fastest.duration_fmt}</span>
+      <span class="lp-lc-sub">${@@j:lp.fastest@@} · ${fastest.duration_fmt}</span>
       <span class="lp-lc-badge">✓</span>
     </div>`;
     laps.forEach(lp => {
@@ -1521,7 +1522,7 @@ if (DATA !== null){
   // A lap is loaded — server-rendered template already filled the lap-card.
   // Just relabel the button and reveal the AI Coach cross-link.
   const lbl = document.getElementById('btn-load-lap')?.querySelector('.bll-label');
-  if (lbl) lbl.textContent = '↻ ANDERE RUNDE LADEN';
+  if (lbl) lbl.textContent = @@j:lp.load_other@@;
   const cl = document.getElementById('btn-cross-link');
   if (cl){
     const href = cl.getAttribute('href');
@@ -1550,7 +1551,7 @@ if (DATA === null){
   const btn = document.getElementById('btn-load-lap');
   if (btn){
     const lbl = btn.querySelector('.bll-label');
-    if (lbl) lbl.textContent = '+ RUNDE WÄHLEN';
+    if (lbl) lbl.textContent = @@j:lp.pick_lap@@;
   }
   // Cross-Link stays hidden by default; no-op.
 
@@ -1562,11 +1563,11 @@ if (DATA === null){
     ph.className = 'empty-placeholder';
     ph.innerHTML = '<div class="ep-icon">∅</div>'
                  + '<div>' + label + '</div>'
-                 + '<div class="ep-hint">→ KLICK „+ RUNDE WÄHLEN“ OBEN</div>';
+                 + '<div class="ep-hint">' + @@j:lp.click_pick_hint@@ + '</div>';
     el.parentNode.replaceChild(ph, el);
   };
-  swap('track-map',   'KEINE STRECKE GELADEN');
-  swap('speed-chart', 'KEINE DATEN');
+  swap('track-map',   @@j:dv.empty.track@@);
+  swap('speed-chart', @@j:dv.empty.data@@);
 
   // Stop here — the rest of the script touches DATA.* and would crash.
   // (Browser will log "Uncaught EmptyMode" once. Harmless.)
@@ -1633,7 +1634,7 @@ function updateInfoBox(idx){
     ciSpeed.textContent = `Ø ${lapMeanSpeed().toFixed(1)} km/h`;
     ciSpeed.classList.add('muted');
     ciSpeed.style.opacity = spOn ? '' : '0.45';
-    if (ciHint) ciHint.textContent = 'Ø-WERTE FÜR DIE RUNDE · Hover über Map/Chart für Cursor-Werte';
+    if (ciHint) ciHint.textContent = @@j:ci.mean_hint@@;
 
     // Per-channel means (already pre-computed server-side as ch.mean)
     let extraHtml = '';
@@ -1657,8 +1658,8 @@ function updateInfoBox(idx){
   ciSpeed.style.opacity = spOn ? '' : '0.45';
   if (ciHint){
     ciHint.textContent = (stickyIdx >= 0)
-      ? 'MARKER FEST · ESC oder erneut klicken → lösen'
-      : 'CURSOR-POSITION · Klick: Marker fest setzen';
+      ? @@j:ci.sticky@@
+      : @@j:ci.cursor@@;
   }
 
   let extraHtml = '';
@@ -1739,7 +1740,7 @@ const trackMap = (function(){
   // and we use the green/red palette). Otherwise sequential (low→high).
   const ACCEL_SOURCE = {
     id: 'accel',
-    name: 'Längsbeschleunigung',
+    name: @@j:dv.long_accel@@,
     unit: 'g',
     isDiverging: true,
     values: DATA.accel_norm,
@@ -1870,15 +1871,15 @@ const trackMap = (function(){
     const lbl = document.getElementById('track-color-label');
     if (lbl){
       // v21.22 — Im FAHRLINIE-Modus zeigt die Label-Überschrift den aktiven Modus.
-      lbl.textContent = (mode === 'line') ? 'MODUS = FAHRLINIE' : 'FARBE = ' + (src.name || '').toUpperCase();
+      lbl.textContent = (mode === 'line') ? @@j:tm.label_line@@ : @@j:tm.label_color@@ + ' ' + (src.name || '').toUpperCase();
     }
     const legend = document.getElementById('track-legend');
     if (!legend) return;
     if (src.isDiverging){
       legend.innerHTML = `
-        <div><span class="legend-swatch" style="background:linear-gradient(90deg,#103,#3aff7a)"></span>HOCH (+)</div>
-        <div><span class="legend-swatch" style="background:#666"></span>NULL</div>
-        <div><span class="legend-swatch" style="background:linear-gradient(90deg,#666,#ff3d3d)"></span>TIEF (−)</div>
+        <div><span class="legend-swatch" style="background:linear-gradient(90deg,#103,#3aff7a)"></span>${@@j:tm.legend.high@@}</div>
+        <div><span class="legend-swatch" style="background:#666"></span>${@@j:tm.legend.zero@@}</div>
+        <div><span class="legend-swatch" style="background:linear-gradient(90deg,#666,#ff3d3d)"></span>${@@j:tm.legend.low@@}</div>
       `;
     } else {
       const lo = src.min.toFixed(1), hi = src.max.toFixed(1);
@@ -1955,7 +1956,7 @@ const trackMap = (function(){
       !query || (s.name + ' ' + (s.unit||'')).toLowerCase().includes(query)
     );
     if (!filtered.length){
-      tcTbody.innerHTML = '<div class="ch-empty">KEINE TREFFER</div>';
+      tcTbody.innerHTML = '<div class="ch-empty">' + @@j:ch.no_match@@ + '</div>';
       return;
     }
     let rows = '';

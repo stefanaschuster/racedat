@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Bestzeiten · Racedat</title>
+<title>@@t:title.records@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -196,19 +196,15 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:v
 {{HEADER}}
 <div class="page">
 
-  <div class="eyebrow">Bestzeiten · global</div>
-  <h1>BESTZEITEN</h1>
-  <div class="subtitle">
-    Pro Strecke die drei schnellsten Runden über alle Fahrer hinweg.
-    Klick auf einen Sockel öffnet die Runde im Datenviewer, Klick auf
-    den Fahrernamen das Profil.
-  </div>
+  <div class="eyebrow">@@t:records.eyebrow@@</div>
+  <h1>@@t:nav.records@@</h1>
+  <div class="subtitle">@@t:records.subtitle@@</div>
 
   {{CONTENT}}
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></span>
+    <span><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></span>
     <span>{{NOW}}</span>
   </footer>
 </div>

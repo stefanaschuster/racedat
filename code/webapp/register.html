@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Registrieren · Racedat</title>
+<title>@@t:register.title@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -65,36 +65,33 @@ footer{margin-top:48px;color:var(--ink-faint);font-family:'JetBrains Mono',monos
 
   {{ERROR_HTML}}
 
-  <div class="eyebrow">Account</div>
-  <h1>REGISTRIEREN</h1>
-  <div class="subtitle">
-    Zum Hochladen und Verwalten von Sessions ist ein Account nötig.
-    Nach der Registrierung schicken wir dir einen Bestätigungslink per Mail.
-  </div>
+  <div class="eyebrow">@@t:register.eyebrow@@</div>
+  <h1>@@t:register.h1@@</h1>
+  <div class="subtitle">@@t:register.subtitle@@</div>
 
   <form method="POST" action="/register">
     <div class="field">
-      <label>E-Mail</label>
+      <label>@@t:field.email@@</label>
       <input type="email" name="email" required autofocus>
     </div>
     <div class="field">
-      <label>Passwort</label>
+      <label>@@t:field.password@@</label>
       <input type="password" name="password" required minlength="6">
-      <span class="hint">mindestens 6 Zeichen</span>
+      <span class="hint">@@t:register.pw_hint@@</span>
     </div>
     <div class="field">
-      <label>Passwort wiederholen</label>
+      <label>@@t:register.pw_repeat@@</label>
       <input type="password" name="password2" required minlength="6">
     </div>
-    <button type="submit" class="btn">REGISTRIEREN →</button>
+    <button type="submit" class="btn">@@t:register.submit@@</button>
   </form>
 
   <div class="note">
-    <strong>Schon registriert?</strong>
-    <a href="/login" style="color:var(--accent)">Zum Login →</a>
+    <strong>@@t:register.have_account@@</strong>
+    <a href="/login" style="color:var(--accent)">@@t:register.to_login@@</a>
   </div>
 
-  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></footer>
+  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></footer>
 </div>
 </body>
 </html>

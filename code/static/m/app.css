@@ -203,3 +203,9 @@ details.more[open] summary::before{content:"▾ ";}
 .radio .t{font:600 18px/1 'JetBrains Mono',monospace}
 .check{display:flex;gap:10px;align-items:center;font-size:15px}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
+
+/* Zweisprachigkeit: Umschalter DE | EN oben rechts */
+html.i18n-wait body{visibility:hidden}
+.top .lang{font:12px/1 'JetBrains Mono',monospace;color:var(--ink-faint,#888);white-space:nowrap;margin-left:auto}
+.top .lang button{font:inherit;color:inherit;background:none;border:0;padding:6px 3px;cursor:pointer}
+.top .lang button[aria-pressed="true"]{color:var(--ink);font-weight:600}

@@ -491,8 +491,8 @@ function makeZoomPan(opts){
     const wrap = parent.ownerDocument.createElement('div');
     wrap.className = 'tm-zoom-controls';
     wrap.innerHTML =
-      '<button type="button" class="tm-zoom-btn" data-act="in" aria-label="Reinzoomen" title="Reinzoomen">+</button>' +
-      '<button type="button" class="tm-zoom-btn" data-act="out" aria-label="Rauszoomen" title="Rauszoomen">−</button>' +
+      '<button type="button" class="tm-zoom-btn" data-act="in" aria-label="@@t:tm.zoom_in@@" title="@@t:tm.zoom_in@@">+</button>' +
+      '<button type="button" class="tm-zoom-btn" data-act="out" aria-label="@@t:tm.zoom_out@@" title="@@t:tm.zoom_out@@">−</button>' +
       '<button type="button" class="tm-zoom-btn" data-act="reset" aria-label="Reset" title="Reset">↺</button>';
     parent.appendChild(wrap);
 

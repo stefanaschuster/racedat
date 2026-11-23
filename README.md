@@ -29,3 +29,15 @@ python3 code/migrate_data.py --src /var/lap_compare --dst <App>/data --dry-run
 python3 code/migrate_data.py --src /var/lap_compare --dst <App>/data
 ```
 Die DB wird WAL-sicher kopiert, Dateipfade umgeschrieben, `server_secret` bleibt erhalten (Logins gültig), nichts wird überschrieben.
+
+## Zwei Sprachen (Deutsch/Englisch)
+- Alle Texte stehen in `code/static/texts.json` (`{"de": {...}, "en": {...}}`), im Code nur Schlüssel.
+- Sprache pro Anfrage: Cookie `ir_lang` (gilt für die ganze Domain), sonst `Accept-Language`, sonst Englisch (`code/texts.py`).
+- Serverseitig: `T("key", name=…)`; in HTML-Vorlagen und den großen Seiten (Datenviewer, Coach, Vergleich) Marker
+  `@@t:key@@` (Text), `@@h:key@@` (mit HTML), `@@j:key@@` (JS-String), `@@a:key@@` (JS-String in HTML-Attributen).
+  `texts.tr()` setzt sie beim Ausliefern ein; gespeicherte Reports bleiben so zweisprachig.
+- Umschalter DE | EN oben rechts: Desktop über `/sprache/<de|en>?next=…`, Handy-Ansicht (`/m`) über `static/i18n.js`.
+- Mails (`code/mail/*.txt|html`) enthalten ebenfalls nur Marker und gehen in der Sprache der Anfrage raus.
+- Rechtstexte auf Englisch mit Hinweis, dass nur die deutsche Fassung verbindlich ist; `legal_data.js` kennt
+  `betriebsart_en` und `stand_en`.
+- Daten aus der Datenbank (Strecken, Fahrer, Notizen, Kanalnamen aus Logger-Dateien) werden nicht übersetzt.

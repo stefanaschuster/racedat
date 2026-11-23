@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Session hochladen · Racedat</title>
+<title>@@t:title.upload@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -138,7 +138,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <div class="processing" id="processing">
   <div class="processing-inner">
     <div class="spinner"></div>
-    <div class="label">VERARBEITE</div>
+    <div class="label">@@t:upload.processing@@</div>
     <div class="hint">PARSE · DETECT LAPS</div>
   </div>
 </div>
@@ -151,8 +151,8 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></span>
-    <span>NUR EXTRAHIERTE RUNDEN WERDEN IN DER DB GESPEICHERT</span>
+    <span><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></span>
+    <span>@@t:upload.footer_note@@</span>
   </footer>
 </div>
 
@@ -201,7 +201,7 @@ if (uploadForm){
     errorBanner.classList.remove('active');
     if (!inp || !inp.files.length){
       e.preventDefault();
-      errorBanner.textContent = '⚠  Bitte eine Datei auswählen.';
+      errorBanner.textContent = '⚠  ' + @@j:err.pick_file@@;
       errorBanner.classList.add('active');
       window.scrollTo({top:0});
       return;

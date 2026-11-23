@@ -99,7 +99,7 @@ def build_coach_empty_html(*, title_extra: str = "", maptiler_key: str = "") -> 
         .replace("{{DRIVER}}", "—") \
         .replace("{{BIKE}}", "—") \
         .replace("{{TRACK}}", "—") \
-        .replace("{{SRC}}", "keine Runde geladen") \
+        .replace("{{SRC}}", "@@t:lp.no_lap_loaded@@") \
         .replace("{{TITLE_EXTRA}}", title_extra) \
         .replace("{{VIEWER_HREF}}", "") \
         .replace("{{TILE_HELPERS_JS}}", _TILE_HELPERS_JS) \
@@ -109,11 +109,11 @@ def build_coach_empty_html(*, title_extra: str = "", maptiler_key: str = "") -> 
 
 
 _PAGE_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>AI Analyse und Coach · {{TITLE_EXTRA}}</title>
+<title>@@t:coach.eyebrow@@ · {{TITLE_EXTRA}}</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -921,7 +921,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <body>
 <div class="page">
   <header>
-    <div class="eyebrow">AI Analyse und Coach</div>
+    <div class="eyebrow">@@t:coach.eyebrow@@</div>
     <h1>COACH</h1>
   </header>
 
@@ -929,22 +929,22 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
   <div class="dv-lap-card" id="dv-lap-card">
     <div class="dv-lc-time mono" id="dv-lc-time">{{LAP_TIME}}</div>
     <div class="dv-lc-meta">
-      <div class="dv-lc-row"><span class="k">STRECKE</span><span class="v" id="dv-lc-track">{{TRACK}}</span></div>
+      <div class="dv-lc-row"><span class="k">@@t:upload.track@@</span><span class="v" id="dv-lc-track">{{TRACK}}</span></div>
       <div class="dv-lc-row"><span class="k">LAP</span><span class="v" id="dv-lc-lapno">#{{LAP_NO}}</span></div>
       <div class="dv-lc-row"><span class="k">BIKE</span><span class="v" id="dv-lc-bike">{{BIKE}}</span></div>
-      <div class="dv-lc-row"><span class="k">FAHRER</span><span class="v" id="dv-lc-driver">{{DRIVER}}</span></div>
+      <div class="dv-lc-row"><span class="k">@@t:upload.driver@@</span><span class="v" id="dv-lc-driver">{{DRIVER}}</span></div>
     </div>
     <div class="dv-lc-actions">
       <button type="button" class="dv-lc-change" id="btn-load-lap">
-        <span class="bll-label">↻ ANDERE RUNDE LADEN</span>
+        <span class="bll-label">@@t:lp.load_other@@</span>
       </button>
-      <a class="dv-lc-cross" id="btn-cross-link" href="{{VIEWER_HREF}}" hidden>→ DATENVIEWER</a>
+      <a class="dv-lc-cross" id="btn-cross-link" href="{{VIEWER_HREF}}" hidden>@@t:sessions.to_viewer_arrow@@</a>
     </div>
   </div>
 
   <div class="section-title">
-    <h2>ANALYSE</h2>
-    <span class="num" id="an-section-sub">Tab wählen</span>
+    <h2>@@t:coach.analysis@@</h2>
+    <span class="num" id="an-section-sub">@@t:coach.pick_tab@@</span>
   </div>
 
   <!-- v21.41 — Analyse-Auswahl als Tab-Strip (vorher: 2×2-Karten-Grid).
@@ -954,28 +954,28 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
   <div class="an-tabs-wrap" id="an-tabs-wrap">
     <div class="an-tabs" role="tablist">
       <button class="an-tab" data-an="brake" type="button" role="tab" aria-selected="false">
-        <span class="small">VERFÜGBAR</span>
-        <span>⏸ BREMSEN</span>
+        <span class="small">@@t:coach.available@@</span>
+        <span>@@t:coach.tab.brake@@</span>
       </button>
       <button class="an-tab" data-an="accel" type="button" role="tab" aria-selected="false">
-        <span class="small">VERFÜGBAR</span>
-        <span>⏵ BESCHLEUNIGEN</span>
+        <span class="small">@@t:coach.available@@</span>
+        <span>@@t:coach.tab.accel@@</span>
       </button>
       <button class="an-tab" data-an="electronics" type="button" role="tab" aria-selected="false">
-        <span class="small">VERFÜGBAR</span>
-        <span>⚡ ELEKTRONIK-SETUP</span>
+        <span class="small">@@t:coach.available@@</span>
+        <span>@@t:coach.tab.electronics@@</span>
       </button>
       <button class="an-tab" data-an="suspension" type="button" role="tab" aria-selected="false">
-        <span class="small">VERFÜGBAR</span>
-        <span>↕ FAHRWERKS-SETUP</span>
+        <span class="small">@@t:coach.available@@</span>
+        <span>@@t:coach.tab.suspension@@</span>
       </button>
       <button class="an-tab soon" data-an="mistakes" type="button" role="tab" aria-disabled="true" aria-selected="false">
-        <span class="small">BALD</span>
-        <span>⚠ FAHRFEHLER</span>
+        <span class="small">@@t:coach.soon@@</span>
+        <span>@@t:coach.tab.mistakes@@</span>
       </button>
       <button class="an-tab soon" data-an="technique" type="button" role="tab" aria-disabled="true" aria-selected="false">
-        <span class="small">BALD</span>
-        <span>✦ TECHNIK</span>
+        <span class="small">@@t:coach.soon@@</span>
+        <span>@@t:coach.tab.technique@@</span>
       </button>
     </div>
   </div>
@@ -994,25 +994,24 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                - Wird bis zum Scheitelpunkt der Kurve gebremst?
                  (Scheitel via Track-Geometrie, validiert durch Lean-Maxima) -->
         <div class="channel-assign-block">
-          <div class="channel-assign-title">STANDARDKANAL-ZUORDNUNG</div>
+          <div class="channel-assign-title">@@t:upload.roles_h2@@</div>
           <div class="channel-assign-hint">
-            Wähle die Telemetrie-Kanäle für Bremsdruck und Schräglage.
-            Geschwindigkeit kommt aus dem Standard-Kanal.
+            @@t:coach.brake.assign_hint@@
           </div>
           <div class="channel-assign-grid" id="brake-slots"></div>
         </div>
         <div class="brake-trackmap-wrap" id="brake-trackmap-wrap" hidden>
           <div class="bt-head">
-            <h3 class="phase-h">TRACK · BREMSDRUCK</h3>
+            <h3 class="phase-h">@@t:coach.brake.track@@</h3>
             <div class="bt-legend">
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-off"></span>kein Druck</span>
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-low"></span>leicht</span>
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-high"></span>voll</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker">●</span>Scheitel</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone good">N</span>Zone OK</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone warn">N</span>Zone Hinweis</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone bad">N</span>Zone Fokus</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker err">⚠</span>Bremse zu früh gelöst</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-off"></span>@@t:coach.leg.no_pressure@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-low"></span>@@t:coach.leg.light@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-high"></span>@@t:coach.leg.full@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker">●</span>@@t:coach.leg.apex@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone good">N</span>@@t:coach.leg.zone_ok@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone warn">N</span>@@t:coach.leg.zone_hint@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone bad">N</span>@@t:coach.leg.zone_focus@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker err">⚠</span>@@t:coach.leg.brake_early@@</span>
             </div>
             <!-- v21.24 — Mapview-Schalter (Esri World Imagery) -->
             <!-- v21.25 — Single-Button (vorher zweiteilig) -->
@@ -1028,29 +1027,29 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
              dieser Analyse zugeordneten Channels. Picker erlaubt jederzeit
              andere Channels zu wählen wie im Datenviewer. -->
         <section class="chart-section" id="brake-chart-section">
-          <h3 class="chart-section-title">DATEN VS. DISTANZ</h3>
+          <h3 class="chart-section-title">@@t:coach.data_vs_dist@@</h3>
           <div class="chart-toolbar">
-            <button type="button" id="csb-pick" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="csb-count"></span></button>
-            <button type="button" id="csb-zoom-reset" class="chart-btn ghost" hidden title="Doppelklick im Chart resetted ebenfalls">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
+            <button type="button" id="csb-pick" class="chart-btn accent">@@t:ch.pick@@ <span id="csb-count"></span></button>
+            <button type="button" id="csb-zoom-reset" class="chart-btn ghost" hidden title="@@t:chart.zoom_reset_title@@">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
             <div class="chart-legend" id="csb-legend"></div>
-            <span class="chart-hint">Mausrad zoomen · ziehen pannen · doppelklick reset</span>
+            <span class="chart-hint">@@t:chart.hint@@</span>
           </div>
           <svg class="chart-svg" id="csb-svg" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
           <div class="modal-back" id="csb-modal" hidden>
             <div class="modal" role="dialog">
               <div class="modal-head">
-                <h3>WEITERE KANÄLE</h3>
-                <button type="button" class="modal-close" id="csb-modal-close" aria-label="Schließen">×</button>
+                <h3>@@t:ch.more@@</h3>
+                <button type="button" class="modal-close" id="csb-modal-close" aria-label="@@t:btn.close@@">×</button>
               </div>
               <div class="modal-toolbar">
-                <input type="text" id="csb-search" placeholder="Kanäle durchsuchen…">
+                <input type="text" id="csb-search" placeholder="@@t:ch.search_ph@@">
                 <span class="modal-hint" id="csb-hint"></span>
               </div>
               <div class="modal-body">
                 <div class="ch-table-head">
                   <div class="ch-col-on">AN</div>
                   <div class="ch-col-name">NAME</div>
-                  <div class="ch-col-unit">EINHEIT</div>
+                  <div class="ch-col-unit">@@t:ch.unit@@</div>
                   <div class="ch-col-min">MIN</div>
                   <div class="ch-col-max">MAX</div>
                   <div class="ch-col-mean">⌀</div>
@@ -1058,9 +1057,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                 <div class="ch-table-body" id="csb-body"></div>
               </div>
               <div class="modal-foot">
-                <button type="button" class="chart-btn ghost" id="csb-clear">ALLE AUS</button>
+                <button type="button" class="chart-btn ghost" id="csb-clear">@@t:ch.all_off@@</button>
                 <span style="flex:1"></span>
-                <button type="button" class="chart-btn primary" id="csb-apply">FERTIG</button>
+                <button type="button" class="chart-btn primary" id="csb-apply">@@t:btn.done@@</button>
               </div>
             </div>
           </div>
@@ -1076,25 +1075,24 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                - Apex→Vollgas Zeit (wie schnell wird ab Scheitel aufgezogen)
                - Vollgas-Anteil auf Geraden -->
         <div class="channel-assign-block">
-          <div class="channel-assign-title">STANDARDKANAL-ZUORDNUNG</div>
+          <div class="channel-assign-title">@@t:upload.roles_h2@@</div>
           <div class="channel-assign-hint">
-            Wähle die Telemetrie-Kanäle für Gasgriff und Schräglage.
-            Geschwindigkeit kommt aus dem Standard-Kanal.
+            @@t:coach.accel.assign_hint@@
           </div>
           <div class="channel-assign-grid" id="accel-slots"></div>
         </div>
         <div class="accel-trackmap-wrap" id="accel-trackmap-wrap" hidden>
           <div class="bt-head">
-            <h3 class="phase-h">TRACK · GASGRIFF</h3>
+            <h3 class="phase-h">@@t:coach.accel.track@@</h3>
             <div class="bt-legend">
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-off"></span>kein Gas</span>
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-low"></span>Teilgas</span>
-              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-high"></span>Vollgas</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker">●</span>Scheitel</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone good">N</span>Phase OK</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone warn">N</span>Phase Hinweis</span>
-              <span class="bt-leg-item"><span class="bt-leg-zone bad">N</span>Phase Fokus</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker err">⚠</span>Aufzieh-Fehler</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-off"></span>@@t:coach.leg.no_gas@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-low"></span>@@t:coach.leg.part_gas@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-swatch bt-leg-high"></span>@@t:coach.leg.full_gas@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker">●</span>@@t:coach.leg.apex@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone good">N</span>@@t:coach.leg.phase_ok@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone warn">N</span>@@t:coach.leg.phase_hint@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-zone bad">N</span>@@t:coach.leg.phase_focus@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker err">⚠</span>@@t:coach.leg.roll_on_error@@</span>
             </div>
             <!-- v21.24 — Mapview-Schalter (Esri World Imagery) -->
             <!-- v21.25 — Single-Button (vorher zweiteilig) -->
@@ -1108,29 +1106,29 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <div class="accel-analysis" id="accel-analysis"></div>
         <!-- v21.46 — Speed+Kanäle Chart am Tab-Ende -->
         <section class="chart-section" id="accel-chart-section">
-          <h3 class="chart-section-title">DATEN VS. DISTANZ</h3>
+          <h3 class="chart-section-title">@@t:coach.data_vs_dist@@</h3>
           <div class="chart-toolbar">
-            <button type="button" id="csa-pick" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="csa-count"></span></button>
-            <button type="button" id="csa-zoom-reset" class="chart-btn ghost" hidden title="Doppelklick im Chart resetted ebenfalls">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
+            <button type="button" id="csa-pick" class="chart-btn accent">@@t:ch.pick@@ <span id="csa-count"></span></button>
+            <button type="button" id="csa-zoom-reset" class="chart-btn ghost" hidden title="@@t:chart.zoom_reset_title@@">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
             <div class="chart-legend" id="csa-legend"></div>
-            <span class="chart-hint">Mausrad zoomen · ziehen pannen · doppelklick reset</span>
+            <span class="chart-hint">@@t:chart.hint@@</span>
           </div>
           <svg class="chart-svg" id="csa-svg" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
           <div class="modal-back" id="csa-modal" hidden>
             <div class="modal" role="dialog">
               <div class="modal-head">
-                <h3>WEITERE KANÄLE</h3>
-                <button type="button" class="modal-close" id="csa-modal-close" aria-label="Schließen">×</button>
+                <h3>@@t:ch.more@@</h3>
+                <button type="button" class="modal-close" id="csa-modal-close" aria-label="@@t:btn.close@@">×</button>
               </div>
               <div class="modal-toolbar">
-                <input type="text" id="csa-search" placeholder="Kanäle durchsuchen…">
+                <input type="text" id="csa-search" placeholder="@@t:ch.search_ph@@">
                 <span class="modal-hint" id="csa-hint"></span>
               </div>
               <div class="modal-body">
                 <div class="ch-table-head">
                   <div class="ch-col-on">AN</div>
                   <div class="ch-col-name">NAME</div>
-                  <div class="ch-col-unit">EINHEIT</div>
+                  <div class="ch-col-unit">@@t:ch.unit@@</div>
                   <div class="ch-col-min">MIN</div>
                   <div class="ch-col-max">MAX</div>
                   <div class="ch-col-mean">⌀</div>
@@ -1138,9 +1136,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                 <div class="ch-table-body" id="csa-body"></div>
               </div>
               <div class="modal-foot">
-                <button type="button" class="chart-btn ghost" id="csa-clear">ALLE AUS</button>
+                <button type="button" class="chart-btn ghost" id="csa-clear">@@t:ch.all_off@@</button>
                 <span style="flex:1"></span>
-                <button type="button" class="chart-btn primary" id="csa-apply">FERTIG</button>
+                <button type="button" class="chart-btn primary" id="csa-apply">@@t:btn.done@@</button>
               </div>
             </div>
           </div>
@@ -1154,23 +1152,21 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
              - Rear-Wheel Oscillation (Pumpen) -->
       <div class="an-panel" id="panel-electronics" role="tabpanel" hidden>
         <div class="channel-assign-block">
-          <div class="channel-assign-title">STANDARDKANAL-ZUORDNUNG</div>
+          <div class="channel-assign-title">@@t:upload.roles_h2@@</div>
           <div class="channel-assign-hint">
-            Pflicht-Kanäle: Drehzahl Vorderrad, Drehzahl Hinterrad.
-            Optional: Gasgriff, Schräglage, Status TC, Status WC —
-            ohne diese werden die jeweiligen Eingriffs-Marker ausgelassen.
+            @@t:coach.elec.assign_hint@@
           </div>
           <div class="channel-assign-grid" id="electronics-slots"></div>
         </div>
         <div class="elec-trackmap-wrap" id="elec-trackmap-wrap" hidden>
           <div class="bt-head">
-            <h3 class="phase-h">TRACK · ELEKTRONIK-EREIGNISSE</h3>
+            <h3 class="phase-h">@@t:coach.elec.track@@</h3>
             <div class="bt-legend">
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff3d3d">●</span>Hinterrad-Spike</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff9933">●</span>Hinterrad-Schwankung</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ffcc33">●</span>Slip / Lockup Vorderrad</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#3aff7a">●</span>TC-Eingriff</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#00d4ff">●</span>WC-Eingriff</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff3d3d">●</span>@@t:coach.leg.rear_spike@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff9933">●</span>@@t:coach.leg.rear_fluct@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ffcc33">●</span>@@t:coach.leg.front_slip@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#3aff7a">●</span>@@t:coach.leg.tc@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#00d4ff">●</span>@@t:coach.leg.wc@@</span>
             </div>
             <button type="button" class="tm-bg-btn {{TM_BG_BTN_CLS}}" id="tm-bg-toggle-elec" aria-pressed="false">
               <span class="tm-bg-dot"></span>MAPVIEW
@@ -1186,29 +1182,29 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
              Multi-Channel-Chart aus v21.40 — diesmal gleiche UX wie im
              Datenviewer und vorselektiert mit den zugeordneten Channels. -->
         <section class="chart-section" id="elec-chart-section">
-          <h3 class="chart-section-title">DATEN VS. DISTANZ</h3>
+          <h3 class="chart-section-title">@@t:coach.data_vs_dist@@</h3>
           <div class="chart-toolbar">
-            <button type="button" id="cse-pick" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="cse-count"></span></button>
-            <button type="button" id="cse-zoom-reset" class="chart-btn ghost" hidden title="Doppelklick im Chart resetted ebenfalls">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
+            <button type="button" id="cse-pick" class="chart-btn accent">@@t:ch.pick@@ <span id="cse-count"></span></button>
+            <button type="button" id="cse-zoom-reset" class="chart-btn ghost" hidden title="@@t:chart.zoom_reset_title@@">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
             <div class="chart-legend" id="cse-legend"></div>
-            <span class="chart-hint">Mausrad zoomen · ziehen pannen · doppelklick reset</span>
+            <span class="chart-hint">@@t:chart.hint@@</span>
           </div>
           <svg class="chart-svg" id="cse-svg" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
           <div class="modal-back" id="cse-modal" hidden>
             <div class="modal" role="dialog">
               <div class="modal-head">
-                <h3>WEITERE KANÄLE</h3>
-                <button type="button" class="modal-close" id="cse-modal-close" aria-label="Schließen">×</button>
+                <h3>@@t:ch.more@@</h3>
+                <button type="button" class="modal-close" id="cse-modal-close" aria-label="@@t:btn.close@@">×</button>
               </div>
               <div class="modal-toolbar">
-                <input type="text" id="cse-search" placeholder="Kanäle durchsuchen…">
+                <input type="text" id="cse-search" placeholder="@@t:ch.search_ph@@">
                 <span class="modal-hint" id="cse-hint"></span>
               </div>
               <div class="modal-body">
                 <div class="ch-table-head">
                   <div class="ch-col-on">AN</div>
                   <div class="ch-col-name">NAME</div>
-                  <div class="ch-col-unit">EINHEIT</div>
+                  <div class="ch-col-unit">@@t:ch.unit@@</div>
                   <div class="ch-col-min">MIN</div>
                   <div class="ch-col-max">MAX</div>
                   <div class="ch-col-mean">⌀</div>
@@ -1216,9 +1212,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                 <div class="ch-table-body" id="cse-body"></div>
               </div>
               <div class="modal-foot">
-                <button type="button" class="chart-btn ghost" id="cse-clear">ALLE AUS</button>
+                <button type="button" class="chart-btn ghost" id="cse-clear">@@t:ch.all_off@@</button>
                 <span style="flex:1"></span>
-                <button type="button" class="chart-btn primary" id="cse-apply">FERTIG</button>
+                <button type="button" class="chart-btn primary" id="cse-apply">@@t:btn.done@@</button>
               </div>
             </div>
           </div>
@@ -1229,12 +1225,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
            plus zwei Histogramme der Federweg-Geschwindigkeit (symmetrisch um 0). -->
       <div class="an-panel" id="panel-suspension" role="tabpanel" hidden>
         <div class="channel-assign-block">
-          <div class="channel-assign-title">STANDARDKANAL-ZUORDNUNG</div>
+          <div class="channel-assign-title">@@t:upload.roles_h2@@</div>
           <div class="channel-assign-hint">
-            Pflicht-Kanäle: Federweg Gabel und Federweg Federbein.
-            Die Analyse zeigt Stellen wo das Fahrwerk auf Block geht
-            (= flache Linie am Maximum) und gibt ein Geschwindigkeits-Histogramm
-            pro Element aus.
+            @@t:coach.susp.assign_hint@@
           </div>
           <div class="channel-assign-grid" id="suspension-slots"></div>
         </div>
@@ -1245,33 +1238,31 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
              mit ihren Event-Markern bleibt nahe der Event-Liste, weil
              Marker und Zeilen interaktiv verlinkt sind. -->
         <section class="susp-hist-section" id="susp-hist-section" hidden>
-          <h3 class="chart-section-title">FEDERWEG-GESCHWINDIGKEIT (HISTOGRAMM)</h3>
+          <h3 class="chart-section-title">@@t:coach.susp.hist_title@@</h3>
           <div class="susp-hist-hint">
-            Verteilung der Federweg-Geschwindigkeit: links = ausfedern,
-            rechts = einfedern. Höhere Balken = mehr Zeitanteil bei dieser
-            Geschwindigkeit. Symmetrische Verteilung um 0 ist ein gutes Zeichen.
+            @@t:coach.susp.hist_hint@@
           </div>
           <div class="susp-hist-grid">
             <div class="susp-hist-card">
-              <div class="susp-hist-title">FEDERWEG GABEL</div>
+              <div class="susp-hist-title">@@t:role.suspension_fork.label@@</div>
               <svg class="susp-hist-svg" id="susp-hist-fork" viewBox="0 0 600 280" preserveAspectRatio="none"></svg>
             </div>
             <div class="susp-hist-card">
-              <div class="susp-hist-title">FEDERWEG FEDERBEIN</div>
+              <div class="susp-hist-title">@@t:role.suspension_shock.label@@</div>
               <svg class="susp-hist-svg" id="susp-hist-shock" viewBox="0 0 600 280" preserveAspectRatio="none"></svg>
             </div>
           </div>
         </section>
         <div class="susp-trackmap-wrap" id="susp-trackmap-wrap" hidden>
           <div class="bt-head">
-            <h3 class="phase-h">TRACK · FEDERWEG-EREIGNISSE</h3>
+            <h3 class="phase-h">@@t:coach.susp.track@@</h3>
             <div class="bt-legend">
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff3d3d">●</span>Gabel Block</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff9933">●</span>Federbein Block</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#33ccff">●</span>Gabel Top-Out</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#3aff7a">●</span>Federbein Top-Out</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ffcc33">●</span>Gabel Bump</span>
-              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#cc88ff">●</span>Federbein Bump</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff3d3d">●</span>@@t:coach.leg.fork_block@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ff9933">●</span>@@t:coach.leg.shock_block@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#33ccff">●</span>@@t:coach.leg.fork_topout@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#3aff7a">●</span>@@t:coach.leg.shock_topout@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#ffcc33">●</span>@@t:coach.leg.fork_bump@@</span>
+              <span class="bt-leg-item"><span class="bt-leg-marker" style="color:#cc88ff">●</span>@@t:coach.leg.shock_bump@@</span>
             </div>
             <button type="button" class="tm-bg-btn {{TM_BG_BTN_CLS}}" id="tm-bg-toggle-susp" aria-pressed="false">
               <span class="tm-bg-dot"></span>MAPVIEW
@@ -1284,29 +1275,29 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <!-- v22.7 — Daten-vs-Distanz Chart als letzter Abschnitt analog zu
              den anderen Analysen. Eigenes Prefix 'css-' für die DOM-IDs. -->
         <section class="chart-section" id="susp-chart-section">
-          <h3 class="chart-section-title">DATEN VS. DISTANZ</h3>
+          <h3 class="chart-section-title">@@t:coach.data_vs_dist@@</h3>
           <div class="chart-toolbar">
-            <button type="button" id="css-pick" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="css-count"></span></button>
-            <button type="button" id="css-zoom-reset" class="chart-btn ghost" hidden title="Doppelklick im Chart resetted ebenfalls">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
+            <button type="button" id="css-pick" class="chart-btn accent">@@t:ch.pick@@ <span id="css-count"></span></button>
+            <button type="button" id="css-zoom-reset" class="chart-btn ghost" hidden title="@@t:chart.zoom_reset_title@@">ZOOM <span class="zoom-pct">100%</span> · RESET</button>
             <div class="chart-legend" id="css-legend"></div>
-            <span class="chart-hint">Mausrad zoomen · ziehen pannen · doppelklick reset</span>
+            <span class="chart-hint">@@t:chart.hint@@</span>
           </div>
           <svg class="chart-svg" id="css-svg" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
           <div class="modal-back" id="css-modal" hidden>
             <div class="modal" role="dialog">
               <div class="modal-head">
-                <h3>WEITERE KANÄLE</h3>
-                <button type="button" class="modal-close" id="css-modal-close" aria-label="Schließen">×</button>
+                <h3>@@t:ch.more@@</h3>
+                <button type="button" class="modal-close" id="css-modal-close" aria-label="@@t:btn.close@@">×</button>
               </div>
               <div class="modal-toolbar">
-                <input type="text" id="css-search" placeholder="Kanäle durchsuchen…">
+                <input type="text" id="css-search" placeholder="@@t:ch.search_ph@@">
                 <span class="modal-hint" id="css-hint"></span>
               </div>
               <div class="modal-body">
                 <div class="ch-table-head">
                   <div class="ch-col-on">AN</div>
                   <div class="ch-col-name">NAME</div>
-                  <div class="ch-col-unit">EINHEIT</div>
+                  <div class="ch-col-unit">@@t:ch.unit@@</div>
                   <div class="ch-col-min">MIN</div>
                   <div class="ch-col-max">MAX</div>
                   <div class="ch-col-mean">⌀</div>
@@ -1314,9 +1305,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
                 <div class="ch-table-body" id="css-body"></div>
               </div>
               <div class="modal-foot">
-                <button type="button" class="chart-btn ghost" id="css-clear">ALLE AUS</button>
+                <button type="button" class="chart-btn ghost" id="css-clear">@@t:ch.all_off@@</button>
                 <span style="flex:1"></span>
-                <button type="button" class="chart-btn primary" id="css-apply">FERTIG</button>
+                <button type="button" class="chart-btn primary" id="css-apply">@@t:btn.done@@</button>
               </div>
             </div>
           </div>
@@ -1325,13 +1316,13 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
       <div class="an-panel" id="panel-mistakes" role="tabpanel" hidden>
         <div class="coming-soon">
           <span class="big">COMING SOON</span>
-          Automatische Erkennung von Fahrfehlern aus Telemetrie-Anomalien.
+          @@t:coach.soon.mistakes@@
         </div>
       </div>
       <div class="an-panel" id="panel-technique" role="tabpanel" hidden>
         <div class="coming-soon">
           <span class="big">COMING SOON</span>
-          Schräglagen-Profil, Trail-Braking-Anteil, Gasgriff-Smoothness.
+          @@t:coach.soon.technique@@
         </div>
       </div>
   </div>
@@ -1340,18 +1331,18 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
   <div class="modal-back" id="cr-modal" hidden>
     <div class="modal" role="dialog" aria-labelledby="cr-modal-title">
       <div class="modal-head">
-        <h3 id="cr-modal-title">KANAL WÄHLEN</h3>
-        <button type="button" class="modal-close" id="cr-modal-close" aria-label="Schließen">×</button>
+        <h3 id="cr-modal-title">@@t:coach.pick_channel@@</h3>
+        <button type="button" class="modal-close" id="cr-modal-close" aria-label="@@t:btn.close@@">×</button>
       </div>
       <div class="modal-toolbar">
-        <input type="text" id="cr-search" placeholder="Kanäle durchsuchen…">
+        <input type="text" id="cr-search" placeholder="@@t:ch.search_ph@@">
         <span class="modal-hint" id="cr-modal-hint"></span>
       </div>
       <div class="modal-body">
         <div class="ch-table-head">
           <div class="ch-col-on">SEL</div>
           <div class="ch-col-name">NAME</div>
-          <div class="ch-col-unit">EINHEIT</div>
+          <div class="ch-col-unit">@@t:ch.unit@@</div>
           <div class="ch-col-min">MIN</div>
           <div class="ch-col-max">MAX</div>
           <div class="ch-col-mean">⌀</div>
@@ -1359,15 +1350,15 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <div class="ch-table-body" id="cr-table-body"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="chart-btn ghost" id="cr-clear">ZURÜCKSETZEN</button>
+        <button type="button" class="chart-btn ghost" id="cr-clear">@@t:btn.reset@@</button>
         <span style="flex:1"></span>
-        <button type="button" class="chart-btn primary" id="cr-apply">FERTIG</button>
+        <button type="button" class="chart-btn primary" id="cr-apply">@@t:btn.done@@</button>
       </div>
     </div>
   </div>
 
   <footer>
-    <span>RACEDAT · AI ANALYSE UND COACH</span>
+    <span>@@t:coach.footer@@</span>
     <span>SINGLE-LAP</span>
   </footer>
 </div>
@@ -1376,37 +1367,37 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <div class="lp-modal" id="lp-modal" hidden>
   <div class="lp-modal-box">
     <div class="lp-modal-head">
-      <h3>RUNDE LADEN</h3>
-      <button type="button" class="lp-close" id="lp-modal-close" aria-label="Schließen">×</button>
+      <h3>@@t:lp.title@@</h3>
+      <button type="button" class="lp-close" id="lp-modal-close" aria-label="@@t:btn.close@@">×</button>
     </div>
     <div class="lp-tabs">
-      <button type="button" class="lp-tab active" data-lp-tab="library">AUS BIBLIOTHEK</button>
-      <button type="button" class="lp-tab" data-lp-tab="upload">LOKALE DATEI</button>
+      <button type="button" class="lp-tab active" data-lp-tab="library">@@t:lp.tab.library@@</button>
+      <button type="button" class="lp-tab" data-lp-tab="upload">@@t:lp.tab.upload@@</button>
     </div>
     <div class="lp-panel" id="lp-panel-library">
       <div class="lp-prefilter" id="lp-prefilter" hidden>
-        <span class="lp-pf-label">VORFILTER STRECKE:</span>
+        <span class="lp-pf-label">@@t:lp.prefilter@@</span>
         <span class="lp-pf-value" id="lp-pf-track"></span>
-        <button type="button" class="lp-pf-clear" id="lp-pf-clear">× ENTFERNEN</button>
+        <button type="button" class="lp-pf-clear" id="lp-pf-clear">@@t:lp.prefilter_clear@@</button>
       </div>
       <div class="lp-filter">
-        <div class="lp-field lp-span2"><label>SUCHE</label>
-          <input type="text" id="lp-f-search" placeholder="Fahrer, Bike, Strecke, Notizen, Datei…"></div>
-        <div class="lp-field"><label>FAHRER</label>
-          <select id="lp-f-driver"><option value="">— alle —</option></select></div>
+        <div class="lp-field lp-span2"><label>@@t:admin.search@@</label>
+          <input type="text" id="lp-f-search" placeholder="@@t:lp.search_ph@@"></div>
+        <div class="lp-field"><label>@@t:upload.driver@@</label>
+          <select id="lp-f-driver"><option value="">@@t:admin.all@@</option></select></div>
         <div class="lp-field"><label>BIKE</label>
-          <select id="lp-f-bike"><option value="">— alle —</option></select></div>
-        <div class="lp-field"><label>STRECKE</label>
-          <select id="lp-f-track"><option value="">— alle —</option></select></div>
-        <div class="lp-field"><label>MAX RUNDENZEIT</label>
-          <input type="text" id="lp-f-max" placeholder="z.B. 1:55.0" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?"></div>
+          <select id="lp-f-bike"><option value="">@@t:admin.all@@</option></select></div>
+        <div class="lp-field"><label>@@t:upload.track@@</label>
+          <select id="lp-f-track"><option value="">@@t:admin.all@@</option></select></div>
+        <div class="lp-field"><label>@@t:lp.max_time@@</label>
+          <input type="text" id="lp-f-max" placeholder="@@t:lp.max_time_ph@@" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?"></div>
       </div>
       <div class="lp-results" id="lp-results">
-        <div class="lp-empty">LADE…</div>
+        <div class="lp-empty">@@t:lp.loading@@</div>
       </div>
       <div class="lp-foot">
-        <span id="lp-count">0 RUNDEN</span>
-        <span>KLICK ZUM LADEN</span>
+        <span id="lp-count">@@t:lp.count_zero@@</span>
+        <span>@@t:lp.click_to_load@@</span>
       </div>
     </div>
     <div class="lp-panel" id="lp-panel-upload" hidden>
@@ -1414,7 +1405,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         <input type="hidden" name="mode" value="upload">
         <div class="lp-upload-drop">
           <div class="lp-upload-icon">⇪</div>
-          <div class="lp-upload-title">DATEI WÄHLEN</div>
+          <div class="lp-upload-title">@@t:lp.choose_file@@</div>
           <div class="lp-upload-hint">.ses · .ld · .xrk/.xrz · .csv · .dat (I2M) · .zip (2D) — max 50 MB</div>
           <input type="file" name="file" id="lp-file-input" required
                  accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
@@ -1422,12 +1413,12 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
         </div>
         <div class="lp-upload-options">
           <label class="lp-upload-opt">
-            <span class="k">LAP-NR (leer = schnellste)</span>
+            <span class="k">@@t:coach.lap_nr@@</span>
             <input type="number" name="lap_num" min="1" placeholder="auto">
           </label>
         </div>
         <div class="lp-upload-actions">
-          <button type="submit" class="lp-upload-submit">ANALYSIEREN →</button>
+          <button type="submit" class="lp-upload-submit">@@t:lp.analyse@@</button>
         </div>
       </form>
     </div>
@@ -1435,9 +1426,15 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 </div>
 
 <!-- v21.46 — Geteiltes Chart-Modul (jeder Analyse-Tab hat einen unten) -->
+<script>window.RD_TX = {"ch.available": @@j:ch.available@@, "ch.no_match": @@j:ch.no_match@@};</script>
 <script src="/static/speed_chart.js"></script>
 
 <script>
+// Text mit Platzhaltern {name} füllen (Texte kommen per @@j:key@@ aus texts.json)
+function tx(s, vars){ return String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars) ? vars[k] : m); }
+// Hinweiszeile: fette Überschrift + Text
+function nt(h, b, vars){ return '<div><span class="nh">' + h + '</span> ' + tx(b, vars) + '</div>'; }
+function dsc(h, b, vars){ return '<span class="nh">' + h + '</span> ' + tx(b, vars); }
 const DATA = {{DATA_JSON}};
 // v20.4: expose DATA on window so the picker can read the current
 // lap's track for pre-filtering (the picker IIFE has its own scope).
@@ -1619,13 +1616,13 @@ window.THRESHOLDS = THRESHOLDS;
     if (bk) params.set('bike', bk);
     if (tr) params.set('track', tr);
     if (mx !== null) params.set('max', mx);
-    box.innerHTML = '<div class="lp-empty">LADE…</div>';
+    box.innerHTML = '<div class="lp-empty">' + @@j:lp.loading@@ + '</div>';
     try {
       const r = await fetch('/api/laps?' + params.toString());
       const laps = await r.json();
-      cnt.textContent = laps.length + ' RUNDE' + (laps.length === 1 ? '' : 'N');
+      cnt.textContent = (laps.length === 1 ? @@j:lp.count_one@@ : @@j:lp.count@@).replace('{n}', laps.length);
       if (!laps.length){
-        box.innerHTML = '<div class="lp-empty">KEINE PASSENDEN RUNDEN GEFUNDEN.</div>';
+        box.innerHTML = '<div class="lp-empty">' + @@j:lp.none_found@@ + '</div>';
         return;
       }
       let html = '';
@@ -1639,7 +1636,7 @@ window.THRESHOLDS = THRESHOLDS;
         const ex = +(lp.extras_count || 0);
         if (ex === 0) return '';
         const assigned = new Set(lp.assigned_role_ids || []);
-        const parts = ['<span class="lp-ch-dots" aria-label="Standardkanal-Zuordnung">'];
+        const parts = ['<span class="lp-ch-dots" aria-label="@@t:sessions.channel_dots@@">'];
         for (const role of (rolesRegistry || [])){
           const on = assigned.has(role.id);
           // role.icon is a complete inline SVG string. We trust it
@@ -1655,9 +1652,9 @@ window.THRESHOLDS = THRESHOLDS;
       laps.forEach(lp => {
         html += `<div class="lp-row" data-lap-id="${lp.lap_id}">
           <div class="lp-time">${fmtSec(lp.duration_s)}</div>
-          <div class="lp-meta"><div class="k">STRECKE · DATUM</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.track_date@@</div>
             <div class="v ${lp.track ? '' : 'dim'}">${escHtml(lp.track || '—')}${lp.session_date ? ' · ' + escHtml(lp.session_date) : ''}</div></div>
-          <div class="lp-meta"><div class="k">BIKE · FAHRER</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.bike_driver@@</div>
             <div class="v ${lp.bike ? '' : 'dim'}">${escHtml(lp.bike || '—')} · ${escHtml(lp.driver || '—')}</div></div>
           <div class="lp-meta"><div class="k">SESSION</div>
             <div class="v" style="font-size:12px;color:var(--ink-dim);font-family:JetBrains Mono">${escHtml(lp.original_filename || '')}</div>
@@ -1673,7 +1670,7 @@ window.THRESHOLDS = THRESHOLDS;
         });
       });
     } catch (e){
-      box.innerHTML = '<div class="lp-empty">FEHLER BEIM LADEN: ' + escHtml(e.message || e) + '</div>';
+      box.innerHTML = '<div class="lp-empty">' + @@j:lp.load_error@@ + ' ' + escHtml(e.message || e) + '</div>';
     }
   }
 
@@ -1750,13 +1747,13 @@ if (DATA === null){
   const btn = document.getElementById('btn-load-lap');
   if (btn){
     const lbl = btn.querySelector('.bll-label');
-    if (lbl) lbl.textContent = '+ RUNDE WÄHLEN';
+    if (lbl) lbl.textContent = @@j:lp.pick_lap@@;
   }
 
   const phHtml = '<div class="empty-placeholder">'
     + '<div class="ep-icon">∅</div>'
-    + '<div>NOCH KEINE DATEN</div>'
-    + '<div class="ep-hint">→ KLICK „+ RUNDE WÄHLEN" OBEN</div>'
+    + '<div>' + @@j:coach.no_data_yet@@ + '</div>'
+    + '<div class="ep-hint">' + @@j:lp.click_pick_hint@@ + '</div>'
     + '</div>';
   // v21.10 — hide the choice grid in empty mode and show a single placeholder
   // where the panel would normally appear.
@@ -1773,7 +1770,7 @@ if (DATA === null){
 // A lap is loaded — server-rendered lap-card has the values, just relabel + reveal cross-link.
 {
   const lbl = document.getElementById('btn-load-lap')?.querySelector('.bll-label');
-  if (lbl) lbl.textContent = '↻ ANDERE RUNDE LADEN';
+  if (lbl) lbl.textContent = @@j:lp.load_other@@;
   const cl = document.getElementById('btn-cross-link');
   if (cl){
     const href = cl.getAttribute('href');
@@ -1800,7 +1797,7 @@ function escapeHTML(s){
     return ({good:'good', warn:'warn', bad:'bad', neutral:'neutral'})[kind] || 'neutral';
   }
   function pillLabel(kind){
-    return ({good:'OK', warn:'Hinweis', bad:'Fokus', neutral:'Info'})[kind] || 'Info';
+    return ({good:'OK', warn:@@j:coach.pill.warn@@, bad:@@j:coach.pill.bad@@, neutral:'Info'})[kind] || 'Info';
   }
   let aHtml = `<div class="headline">${escapeHTML(A.assessment.headline)}</div>`;
   aHtml += '<ul>';
@@ -1828,23 +1825,23 @@ function escapeHTML(s){
   if (cs.top_speed_kmh){
     csHtml += `<div class="stat-card"><span class="k">TOP-SPEED</span>
       <span class="v">${cs.top_speed_kmh.toFixed(0)} km/h</span>
-      <span class="sub">bei ${fmtKm(cs.top_speed_distance_m)}</span></div>`;
+      <span class="sub">${tx(@@j:coach.cs.at@@, {pos: fmtKm(cs.top_speed_distance_m)})}</span></div>`;
   }
   if (cs.longest_full_throttle_m){
-    csHtml += `<div class="stat-card"><span class="k">LÄNGSTE VOLLGAS-PHASE</span>
+    csHtml += `<div class="stat-card"><span class="k">${@@j:coach.cs.longest_full@@}</span>
       <span class="v">${cs.longest_full_throttle_m.toFixed(0)} m</span>
-      <span class="sub">am Stück</span></div>`;
+      <span class="sub">${@@j:coach.cs.in_one@@}</span></div>`;
   }
   if (Array.isArray(cs.sector_times_s) && cs.sector_times_s.length === 3){
     cs.sector_times_s.forEach((t, i) => {
-      csHtml += `<div class="stat-card"><span class="k">SEKTOR ${i+1}</span>
+      csHtml += `<div class="stat-card"><span class="k">${tx(@@j:coach.cs.sector@@, {n: i+1})}</span>
         <span class="v">${fmtT(t)}</span>
-        <span class="sub">Drittel der Runde</span></div>`;
+        <span class="sub">${@@j:coach.cs.third@@}</span></div>`;
     });
   }
-  csHtml += `<div class="stat-card"><span class="k">PHASEN</span>
+  csHtml += `<div class="stat-card"><span class="k">${@@j:coach.cs.phases@@}</span>
     <span class="v">${cs.n_brake_zones||0} / ${cs.n_accel_zones||0}</span>
-    <span class="sub">Brems- / Beschl.</span></div>`;
+    <span class="sub">${@@j:coach.cs.brake_accel@@}</span></div>`;
   // v21.10 — Core-Stats Element wurde mit dem neuen Layout entfernt; falls
   // jemand das später wieder einbaut, hier in beide Panels rendern.
   const csEl = document.getElementById('core-stats');
@@ -1855,12 +1852,12 @@ function escapeHTML(s){
       <div class="phase-row head">
         <span class="idx">#</span>
         <span>POSITION</span>
-        <span>SPEED v→a→aus</span>
+        <span>${@@j:coach.th.speed_bao@@}</span>
         <span>Δ KM/H</span>
-        <span class="hide-narrow">DAUER</span>
+        <span class="hide-narrow">${@@j:coach.th.duration@@}</span>
         <span class="hide-narrow">∅ DECEL</span>
-        <span>ROLLPHASE</span>
-        <span>GLÄTTUNG</span>
+        <span>${@@j:coach.th.roll@@}</span>
+        <span>${@@j:coach.th.smooth@@}</span>
       </div>`;
     let rows = '';
     A.braking_zones.forEach((z, i) => {
@@ -1883,9 +1880,9 @@ function escapeHTML(s){
       <div class="phase-row head">
         <span class="idx">#</span>
         <span>POSITION</span>
-        <span>SPEED a→aus</span>
+        <span>${@@j:coach.th.speed_ao@@}</span>
         <span>Δ KM/H</span>
-        <span class="hide-narrow">DAUER</span>
+        <span class="hide-narrow">${@@j:coach.th.duration@@}</span>
         <span class="hide-narrow">∅ ACCEL</span>
         <span class="hide-narrow"></span>
         <span></span>
@@ -1924,38 +1921,38 @@ const channelRoles = (function(){
     // v21.11 — Bremsanalyse: Bremsdruck + Schräglage. Geschwindigkeit ist
     // immer DATA.speed, daher nicht zu konfigurieren.
     'brake': [
-      {id: 'brake_pressure', label: 'BREMSDRUCK',
+      {id: 'brake_pressure', label: @@j:role.brake_pressure.label@@,
        patterns: [/^p_brake(_fr)?$/i, /brake.*press/i, /brk.*press/i],
        units: ['bar','psi','kpa']},
-      {id: 'lean', label: 'SCHRÄGLAGE',
+      {id: 'lean', label: @@j:role.lean.label@@,
        patterns: [/^phi_lean$/i, /lean.?angle/i, /^roll$/i],
        units: ['deg','°','rad']},
     ],
     // v21.15 — Beschleunigungs-Analyse: Gasgriff + Schräglage
     'accel': [
-      {id: 'throttle', label: 'GASGRIFF',
+      {id: 'throttle', label: @@j:role.throttle.label@@,
        patterns: [/^tp_2$/i, /^tpd$/i, /^tps$/i, /throttle/i, /^thr/i, /gas/i],
        units: ['%']},
-      {id: 'lean', label: 'SCHRÄGLAGE',
+      {id: 'lean', label: @@j:role.lean.label@@,
        patterns: [/^phi_lean$/i, /lean.?angle/i, /^roll$/i],
        units: ['deg','°','rad']},
     ],
     'adv-brake': [
-      {id: 'brake_pressure', label: 'BREMSDRUCK',
+      {id: 'brake_pressure', label: @@j:role.brake_pressure.label@@,
        patterns: [/^p_brake(_fr)?$/i, /brake.*press/i, /brk.*press/i],
        units: ['bar','psi','kpa']},
-      {id: 'lean', label: 'SCHRÄGLAGE',
+      {id: 'lean', label: @@j:role.lean.label@@,
        patterns: [/^phi_lean$/i, /lean.?angle/i, /^roll$/i],
        units: ['deg','°','rad']},
     ],
     'adv-accel': [
-      {id: 'throttle_grip', label: 'GASGRIFF',
+      {id: 'throttle_grip', label: @@j:role.throttle.label@@,
        patterns: [/^tp_2$/i, /throttle.*grip/i, /^thr_grip$/i],
        units: ['%']},
-      {id: 'throttle_butterfly', label: 'DROSSELKLAPPE',
+      {id: 'throttle_butterfly', label: @@j:role.throttle_butterfly.label@@,
        patterns: [/^tpd$/i, /throttle.*butterfly/i, /^thr_pos$/i, /^tps$/i],
        units: ['%']},
-      {id: 'lean', label: 'SCHRÄGLAGE',
+      {id: 'lean', label: @@j:role.lean.label@@,
        patterns: [/^phi_lean$/i, /lean.?angle/i, /^roll$/i],
        units: ['deg','°','rad']},
     ],
@@ -1963,26 +1960,26 @@ const channelRoles = (function(){
     // TC-Status, WC-Status. Aus diesen Kanälen werden Slip-/Lockup-Events,
     // Hinterrad-Schlupf und TC/WC-Eingriffe abgeleitet.
     'electronics': [
-      {id: 'wheel_speed_front', label: 'DREHZAHL VORDERRAD',
+      {id: 'wheel_speed_front', label: @@j:role.wheel_speed_front.label@@,
        patterns: [/^v_front$/i, /vehiclespeed.*front/i, /wheel.*front/i,
                   /front.*wheel.*speed/i, /^wsf$/i],
        units: ['km/h','kmh','mph','m/s','rpm']},
-      {id: 'wheel_speed_rear', label: 'DREHZAHL HINTERRAD',
+      {id: 'wheel_speed_rear', label: @@j:role.wheel_speed_rear.label@@,
        patterns: [/^v_rear$/i, /vehiclespeed.*rear/i, /wheel.*rear/i,
                   /rear.*wheel.*speed/i, /^wsr$/i],
        units: ['km/h','kmh','mph','m/s','rpm']},
-      {id: 'throttle', label: 'GASGRIFF',
+      {id: 'throttle', label: @@j:role.throttle.label@@,
        patterns: [/^tp_2$/i, /throttle.*grip/i, /^thr_grip$/i,
                   /^throttle$/i, /throttlegrip/i],
        units: ['%']},
-      {id: 'lean', label: 'SCHRÄGLAGE',
+      {id: 'lean', label: @@j:role.lean.label@@,
        patterns: [/^phi_lean$/i, /lean.?angle/i, /^roll$/i],
        units: ['deg','°','rad']},
-      {id: 'tc_status', label: 'STATUS TC',
+      {id: 'tc_status', label: @@j:role.tc_status.label@@,
        patterns: [/dtcwork/i, /^tc_status$/i, /^tc$/i, /traction.*control/i,
                   /^dtc$/i, /tcwork/i],
        units: []},
-      {id: 'wc_status', label: 'STATUS WC',
+      {id: 'wc_status', label: @@j:role.wc_status.label@@,
        patterns: [/dwcwork/i, /^wc_status$/i, /^wc$/i, /wheelie.*control/i,
                   /^dwc$/i, /wcwork/i],
        units: []},
@@ -1991,11 +1988,11 @@ const channelRoles = (function(){
     // Block-Detektor (flache Linie am Maximum mit scharfer Kante) + Histogramm
     // der Federweg-Geschwindigkeit (symmetrisch um 0).
     'suspension': [
-      {id: 'suspension_fork', label: 'FEDERWEG GABEL',
+      {id: 'suspension_fork', label: @@j:role.suspension_fork.label@@,
        patterns: [/^s_susp_fr$/i, /^ACC_SuspTravel_F$/i, /^SUSF$/i,
                   /^Travel_Front$/i, /^Susp_fr_ddc$/i],
        units: ['mm','cm','%']},
-      {id: 'suspension_shock', label: 'FEDERWEG FEDERBEIN',
+      {id: 'suspension_shock', label: @@j:role.suspension_shock.label@@,
        patterns: [/^s_susp_rr$/i, /^ACC_SuspTravel_R$/i, /^SUSR$/i,
                   /^Travel_Rear$/i, /^Susp_rr_ddc$/i],
        units: ['mm','cm','%']},
@@ -2089,7 +2086,7 @@ const channelRoles = (function(){
       const cls = 'channel-slot';
       const curHtml = ch
         ? `<span class="cs-current">${escapeHTML(ch.name)}${ch.unit?(' ('+escapeHTML(ch.unit)+')'):''}</span>`
-        : `<span class="cs-current none">— nicht zugeordnet —</span>`;
+        : `<span class="cs-current none">${escapeHTML(@@j:upload.unassigned@@)}</span>`;
       html += `<div class="${cls}" data-tab="${tab}" data-role="${role.id}">
         <div class="cs-role">${role.label}</div>
         ${curHtml}
@@ -2116,8 +2113,8 @@ const channelRoles = (function(){
   function openRolePicker(tab, roleId){
     editing = {tab, roleId};
     const role = SPECS[tab].find(r => r.id === roleId);
-    title.textContent = role ? ('KANAL FÜR ' + role.label) : 'KANAL WÄHLEN';
-    hint.textContent = extras.length + ' verfügbar';
+    title.textContent = role ? tx(@@j:coach.channel_for@@, {role: role.label}) : @@j:coach.pick_channel@@;
+    hint.textContent = tx(@@j:coach.n_available@@, {n: extras.length});
     search.value = '';
     buildTable('');
     modal.hidden = false;
@@ -2133,7 +2130,7 @@ const channelRoles = (function(){
       !q || (c.name + ' ' + (c.unit||'')).toLowerCase().includes(q)
     );
     if (!filtered.length){
-      tbody.innerHTML = '<div class="ch-empty">KEINE TREFFER</div>';
+      tbody.innerHTML = '<div class="ch-empty">' + @@j:ch.no_match@@ + '</div>';
       return;
     }
     const cur = editing && state[editing.tab][editing.roleId];
@@ -2451,7 +2448,7 @@ const brakeAnalysis = (function(){
       renderInner();
     } catch (e){
       host.innerHTML = `<div class="ba-empty" style="color:#ffaa00">
-        FEHLER IN DER BREMSANALYSE — ${escapeHTML(e.message || String(e))}
+        ${@@j:coach.brake.error@@} — ${escapeHTML(e.message || String(e))}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
     }
@@ -2461,8 +2458,7 @@ const brakeAnalysis = (function(){
     const extras = DATA.extras || [];
     if (!extras.length){
       host.innerHTML = '<div class="ba-empty">' +
-        '→ DIESE RUNDE HAT KEINE ZUSATZ-KANÄLE (Bremsdruck/Schräglage). ' +
-        'Die Bremsanalyse braucht mindestens einen Bremsdruck-Kanal.</div>';
+        escapeHTML(@@j:coach.brake.no_extras@@) + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -2475,11 +2471,10 @@ const brakeAnalysis = (function(){
       // v21.44 — Channel-Liste entfernt, die Channels stehen schon im Picker oben.
       host.innerHTML = `<div class="ba-empty" style="text-align:left;line-height:1.7">
         <div style="color:var(--accent);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.04em;margin-bottom:8px">
-          BREMSDRUCK-KANAL FEHLT
+          ${@@j:coach.brake.missing@@}
         </div>
         <div style="color:var(--ink-dim);text-transform:none;letter-spacing:0;font-size:13px">
-          Klick oben auf <strong style="color:var(--ink)">BREMSDRUCK</strong> und wähle den passenden Kanal aus.
-          Die Analyse startet, sobald der Bremsdruck-Kanal zugeordnet ist.
+          ${tx(@@j:coach.brake.missing_hint@@, {role: '<strong style="color:var(--ink)">' + escapeHTML(@@j:role.brake_pressure.label@@) + '</strong>'})}
         </div>
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
@@ -2494,8 +2489,7 @@ const brakeAnalysis = (function(){
     const lon   = DATA.lon      || [];
     if (pData.length < 10 || dist.length !== pData.length){
       host.innerHTML = `<div class="ba-empty">
-        BREMSDRUCK-KANAL HAT KEINE VERWERTBAREN DATEN
-        (${pData.length} Samples, erwartet ${dist.length})
+        ${tx(@@j:coach.brake.no_usable@@, {n: pData.length, exp: dist.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       return;
@@ -2503,7 +2497,7 @@ const brakeAnalysis = (function(){
 
     const peakAll = pData.reduce((a, b) => Math.max(a, b), 0);
     if (peakAll <= 0){
-      host.innerHTML = '<div class="ba-empty">BREMSDRUCK BLEIBT NULL — KEINE BREMSZONEN ERKENNBAR</div>';
+      host.innerHTML = '<div class="ba-empty">' + @@j:coach.brake.zero@@ + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -2526,7 +2520,7 @@ const brakeAnalysis = (function(){
       }
     }
     if (!zones.length){
-      host.innerHTML = '<div class="ba-empty">KEINE BREMSZONEN OBERHALB 5% PEAK GEFUNDEN</div>';
+      host.innerHTML = '<div class="ba-empty">' + @@j:coach.brake.no_zones@@ + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -2560,30 +2554,28 @@ const brakeAnalysis = (function(){
     const sumBad  = results.filter(r => r.overall === 'bad').length;
     let summaryHl = '';
     if (sumBad >= 2 || (sumBad >= 1 && sumWarn >= 2)){
-      summaryHl = 'FOKUS — Bei mehreren Bremszonen ist Aufbau oder Modulation auffällig.';
+      summaryHl = @@j:coach.brake.sum.bad@@;
     } else if (sumGood === results.length){
-      summaryHl = 'GUT — Saubere Bremsmanöver durch die ganze Runde.';
+      summaryHl = @@j:coach.brake.sum.good@@;
     } else if (sumWarn + sumBad >= 1){
-      summaryHl = 'HINWEISE — Einzelne Bremszonen mit Verbesserungspotential.';
+      summaryHl = @@j:coach.brake.sum.warn@@;
     } else {
-      summaryHl = 'OK — Insgesamt solide Bremstechnik.';
+      summaryHl = @@j:coach.brake.sum.ok@@;
     }
     // v21.17 — Lean-Hinweis als eigener Banner, deutlich sichtbar.
     const leanBanner = lean ? '' :
       `<div class="ba-note-warn">
-         ⚠ SCHRÄGLAGEN-KANAL NICHT ZUGEORDNET —
-         Trail-Brake-Korrelation und Apex-Validierung werden ausgelassen.
-         Die übrige Bewertung (Aufbau, Glättung, Apex über GPS-Geometrie) bleibt gültig.
+         ${@@j:coach.brake.no_lean@@}
        </div>`;
 
     let html = `
       <div class="ba-summary">
         <div class="bas-headline">${escapeHTML(summaryHl)}</div>
         <div class="bas-counts">
-          <span>${results.length} BREMSZONEN</span>
+          <span>${tx(@@j:coach.brake.n_zones@@, {n: results.length})}</span>
           <span class="n" style="color:var(--accel)">${sumGood} OK</span>
-          <span class="n" style="color:#ffaa00">${sumWarn} HINWEIS</span>
-          <span class="n" style="color:var(--brake)">${sumBad} FOKUS</span>
+          <span class="n" style="color:#ffaa00">${sumWarn} ${@@j:coach.count.hint@@}</span>
+          <span class="n" style="color:var(--brake)">${sumBad} ${@@j:coach.count.focus@@}</span>
           ${apices.length ? `<span>${apices.length} APICES</span>` : ''}
         </div>
       </div>
@@ -2827,51 +2819,51 @@ const brakeAnalysis = (function(){
     const where = fmtM(r.distStart) + ' → ' + fmtM(r.distEnd);
 
     let pills = '';
-    pills += `<span class="bz-pill ${r.buildScore}">AUFBAU ${r.buildTime.toFixed(2)}s</span>`;
+    pills += `<span class="bz-pill ${r.buildScore}">${@@j:coach.bz.build@@} ${r.buildTime.toFixed(2)}s</span>`;
     if (r.leanScore){
       const corrStr = (r.leanCorr >= 0 ? '+' : '') + r.leanCorr.toFixed(2);
-      pills += `<span class="bz-pill ${r.leanScore}">SCHRÄGLAGE r=${corrStr}</span>`;
+      pills += `<span class="bz-pill ${r.leanScore}">${@@j:role.lean.label@@} r=${corrStr}</span>`;
     }
-    pills += `<span class="bz-pill ${r.smoothScore}">GLÄTTUNG ${r.pumps===0?'sauber':r.pumps+'× pump'}</span>`;
+    pills += `<span class="bz-pill ${r.smoothScore}">${@@j:coach.th.smooth@@} ${r.pumps===0?@@j:coach.bz.clean@@:r.pumps+'× pump'}</span>`;
     if (r.apexScore){
       let apexLabel = '';
       if (r.apexScore === 'good'){
-        apexLabel = `BIS APEX`;
+        apexLabel = @@j:coach.bz.to_apex@@;
       } else {
         const longest = Math.max(...r.earlyReleaseHits.map(h => h.durationS));
-        apexLabel = `VOR APEX GELÖST ${longest.toFixed(2)}s`;
+        apexLabel = tx(@@j:coach.bz.released_early@@, {s: longest.toFixed(2)});
       }
       pills += `<span class="bz-pill ${r.apexScore}">${apexLabel}</span>`;
     }
 
     let notes = '';
     if (r.buildScore === 'bad'){
-      notes += `<div><span class="nh">Aufbau zu langsam:</span> ${r.buildTime.toFixed(2)}s vom Anbremsen bis Spitzendruck. Knackiger anbremsen, mehr Vertrauen in den Reifen.</div>`;
+      notes += nt(@@j:coach.n.build_slow.h@@, @@j:coach.n.build_slow@@, {s: r.buildTime.toFixed(2)});
     } else if (r.buildScore === 'warn'){
-      notes += `<div><span class="nh">Aufbau okay, geht aber schneller:</span> ${r.buildTime.toFixed(2)}s. Ideal: unter 0.3s.</div>`;
+      notes += nt(@@j:coach.n.build_ok.h@@, @@j:coach.n.build_ok@@, {s: r.buildTime.toFixed(2)});
     } else {
-      notes += `<div><span class="nh">Aufbau gut:</span> ${r.buildTime.toFixed(2)}s — knackiger Druckaufbau.</div>`;
+      notes += nt(@@j:coach.n.build_good.h@@, @@j:coach.n.build_good@@, {s: r.buildTime.toFixed(2)});
     }
     if (r.leanScore === 'bad'){
-      notes += `<div><span class="nh">Trail-Brake-Korrelation schwach:</span> Druck wird nicht synchron mit der Schräglage zurückgenommen. Bei zunehmendem Lean weiter modulieren.</div>`;
+      notes += nt(@@j:coach.n.trail_bad.h@@, @@j:coach.n.trail_bad@@);
     } else if (r.leanScore === 'warn'){
-      notes += `<div><span class="nh">Trail-Brake okay:</span> Korrelation positiv, aber nicht stark ausgeprägt.</div>`;
+      notes += nt(@@j:coach.n.trail_warn.h@@, @@j:coach.n.trail_warn@@);
     } else if (r.leanScore === 'good'){
-      notes += `<div><span class="nh">Sauberes Trail-Braking:</span> Druck wird mit zunehmender Schräglage konsequent abgebaut.</div>`;
+      notes += nt(@@j:coach.n.trail_good.h@@, @@j:coach.n.trail_good@@);
     }
     if (r.smoothScore === 'bad'){
-      notes += `<div><span class="nh">Pumpen erkannt:</span> ${r.pumps} signifikante Druckspitzen im Abbau. Konsequenter modulieren statt nachgreifen.</div>`;
+      notes += nt(@@j:coach.n.pump_bad.h@@, @@j:coach.n.pump_bad@@, {n: r.pumps});
     } else if (r.smoothScore === 'warn'){
-      notes += `<div><span class="nh">Eine Korrektur im Abbau:</span> einmal nachgreifen ist okay, aber prüfe ob's vermeidbar war.</div>`;
+      notes += nt(@@j:coach.n.pump_warn.h@@, @@j:coach.n.pump_warn@@);
     }
     if (r.apexScore === 'bad'){
       const longest = Math.max(...r.earlyReleaseHits.map(h => h.durationS));
-      notes += `<div><span class="nh">Bremse zu früh gelöst:</span> Druck fiel ${r.earlyReleaseHits.length}× unter 10% Peak vor dem Scheitelpunkt — längste Lücke ${longest.toFixed(2)}s. Trail-Brake bis in den Apex tragen, das Bike braucht Druck auf dem Vorderrad fürs Einlenken.</div>`;
+      notes += nt(@@j:coach.n.apex_bad.h@@, @@j:coach.n.apex_bad@@, {n: r.earlyReleaseHits.length, s: longest.toFixed(2)});
     } else if (r.apexScore === 'warn'){
       const longest = Math.max(...r.earlyReleaseHits.map(h => h.durationS));
-      notes += `<div><span class="nh">Kurze Brems-Lücke vor Apex:</span> Druck war ${longest.toFixed(2)}s unter 10%. Geht knackiger — weiter modulieren bis ins Einlenken.</div>`;
+      notes += nt(@@j:coach.n.apex_warn.h@@, @@j:coach.n.apex_warn@@, {s: longest.toFixed(2)});
     } else if (r.apexScore === 'good'){
-      notes += `<div><span class="nh">Bis zum Scheitel gebremst:</span> Druck wird konsequent in den Apex getragen.</div>`;
+      notes += nt(@@j:coach.n.apex_good.h@@, @@j:coach.n.apex_good@@);
     }
 
     const spark = renderSparkline(r.sparkData, r.sparkLean);
@@ -2886,7 +2878,7 @@ const brakeAnalysis = (function(){
         </div>
         <div class="bz-spark">
           ${spark}
-          <span class="sp-label">DRUCK${r.sparkLean ? ' + LEAN' : ''}</span>
+          <span class="sp-label">${@@j:coach.bz.pressure@@}${r.sparkLean ? ' + LEAN' : ''}</span>
         </div>
       </div>`;
   }
@@ -3109,7 +3101,7 @@ const accelAnalysis = (function(){
     try { renderInner(); }
     catch (e){
       host.innerHTML = `<div class="ba-empty" style="color:#ffaa00">
-        FEHLER IN DER BESCHLEUNIGUNGS-ANALYSE — ${escapeHTML(e.message || String(e))}
+        ${@@j:coach.accel.error@@} — ${escapeHTML(e.message || String(e))}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
     }
@@ -3119,8 +3111,7 @@ const accelAnalysis = (function(){
     const extras = DATA.extras || [];
     if (!extras.length){
       host.innerHTML = '<div class="ba-empty">' +
-        '→ DIESE RUNDE HAT KEINE ZUSATZ-KANÄLE. ' +
-        'Die Beschleunigungs-Analyse braucht mindestens einen Gasgriff-Kanal.</div>';
+        escapeHTML(@@j:coach.accel.no_extras@@) + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -3132,11 +3123,10 @@ const accelAnalysis = (function(){
       // v21.44 — Channel-Liste entfernt, die Channels stehen schon im Picker oben.
       host.innerHTML = `<div class="ba-empty" style="text-align:left;line-height:1.7">
         <div style="color:var(--accent);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.04em;margin-bottom:8px">
-          GASGRIFF-KANAL FEHLT
+          ${@@j:coach.accel.missing@@}
         </div>
         <div style="color:var(--ink-dim);text-transform:none;letter-spacing:0;font-size:13px">
-          Klick oben auf <strong style="color:var(--ink)">GASGRIFF</strong> und wähle den passenden Kanal aus.
-          Die Analyse startet, sobald der Gasgriff-Kanal zugeordnet ist.
+          ${tx(@@j:coach.accel.missing_hint@@, {role: '<strong style="color:var(--ink)">' + escapeHTML(@@j:role.throttle.label@@) + '</strong>'})}
         </div>
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
@@ -3152,8 +3142,7 @@ const accelAnalysis = (function(){
     const lon   = DATA.lon      || [];
     if (tData.length < 10 || dist.length !== tData.length){
       host.innerHTML = `<div class="ba-empty">
-        GASGRIFF-KANAL HAT KEINE VERWERTBAREN DATEN
-        (${tData.length} Samples, erwartet ${dist.length})
+        ${tx(@@j:coach.accel.no_usable@@, {n: tData.length, exp: dist.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       return;
@@ -3165,7 +3154,7 @@ const accelAnalysis = (function(){
       : [];
 
     if (!apices.length){
-      host.innerHTML = '<div class="ba-empty">KEINE KURVEN-SCHEITEL ERKANNT — Track scheint größtenteils Gerade zu sein.</div>';
+      host.innerHTML = '<div class="ba-empty">' + @@j:coach.accel.no_apex@@ + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -3205,7 +3194,7 @@ const accelAnalysis = (function(){
     }
 
     if (!phases.length){
-      host.innerHTML = '<div class="ba-empty">KEINE AUSWERTBAREN BESCHLEUNIGUNGSPHASEN GEFUNDEN</div>';
+      host.innerHTML = '<div class="ba-empty">' + @@j:coach.accel.no_phases@@ + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -3218,30 +3207,28 @@ const accelAnalysis = (function(){
     const sumBad  = results.filter(r => r.overall === 'bad').length;
     let summaryHl;
     if (sumBad >= 2 || (sumBad >= 1 && sumWarn >= 2)){
-      summaryHl = 'FOKUS — Bei mehreren Beschleunigungsphasen ist Aufziehen oder Vollgas-Anteil auffällig.';
+      summaryHl = @@j:coach.accel.sum.bad@@;
     } else if (sumGood === results.length){
-      summaryHl = 'GUT — Sauberes Aufziehen durch die ganze Runde.';
+      summaryHl = @@j:coach.accel.sum.good@@;
     } else if (sumWarn + sumBad >= 1){
-      summaryHl = 'HINWEISE — Einzelne Phasen mit Verbesserungspotential.';
+      summaryHl = @@j:coach.accel.sum.warn@@;
     } else {
-      summaryHl = 'OK — Insgesamt solide Beschleunigungstechnik.';
+      summaryHl = @@j:coach.accel.sum.ok@@;
     }
     // v21.17 — Lean-Hinweis als eigener Banner.
     const leanBanner = lean ? '' :
       `<div class="ba-note-warn">
-         ⚠ SCHRÄGLAGEN-KANAL NICHT ZUGEORDNET —
-         Vollgas-auf-Geraden-Bewertung wird ausgelassen.
-         Ramp-Zeit und Aufzieh-Glättung bleiben gültig.
+         ${@@j:coach.accel.no_lean@@}
        </div>`;
 
     let html = `
       <div class="ba-summary">
         <div class="bas-headline">${escapeHTML(summaryHl)}</div>
         <div class="bas-counts">
-          <span>${results.length} PHASEN</span>
+          <span>${tx(@@j:coach.accel.n_phases@@, {n: results.length})}</span>
           <span class="n" style="color:var(--accel)">${sumGood} OK</span>
-          <span class="n" style="color:#ffaa00">${sumWarn} HINWEIS</span>
-          <span class="n" style="color:var(--brake)">${sumBad} FOKUS</span>
+          <span class="n" style="color:#ffaa00">${sumWarn} ${@@j:coach.count.hint@@}</span>
+          <span class="n" style="color:var(--brake)">${sumBad} ${@@j:coach.count.focus@@}</span>
         </div>
       </div>
       ${leanBanner}`;
@@ -3412,38 +3399,38 @@ const accelAnalysis = (function(){
 
     let pills = '';
     if (r.apexToFullS === null){
-      pills += `<span class="bz-pill ${r.rampScore}">KEIN VOLLGAS</span>`;
+      pills += `<span class="bz-pill ${r.rampScore}">${@@j:coach.pz.no_full@@}</span>`;
     } else {
-      pills += `<span class="bz-pill ${r.rampScore}">AB APEX ${r.apexToFullS.toFixed(2)}s → VOLLGAS</span>`;
+      pills += `<span class="bz-pill ${r.rampScore}">${tx(@@j:coach.pz.apex_to_full@@, {s: r.apexToFullS.toFixed(2)})}</span>`;
     }
-    pills += `<span class="bz-pill ${r.smoothScore}">AUFZIEHEN ${r.pumpDrops===0?'sauber':r.pumpDrops+'× Rücknahme'}</span>`;
+    pills += `<span class="bz-pill ${r.smoothScore}">${@@j:coach.pz.roll_on@@} ${r.pumpDrops===0?@@j:coach.bz.clean@@:tx(@@j:coach.pz.drops@@, {n: r.pumpDrops})}</span>`;
     if (r.straightScore){
-      pills += `<span class="bz-pill ${r.straightScore}">GERADE ${Math.round(r.straightPct*100)}% VOLLGAS</span>`;
+      pills += `<span class="bz-pill ${r.straightScore}">${tx(@@j:coach.pz.straight@@, {p: Math.round(r.straightPct*100)})}</span>`;
     }
 
     let notes = '';
     if (r.rampScore === 'bad'){
       if (r.apexToFullS === null){
-        notes += `<div><span class="nh">Vollgas nicht erreicht:</span> In dieser Phase wurde kein voller Gasgriff aufgezogen. Vertrauen — am Kurvenausgang aggressiv aufmachen wenn das Bike aufrichtet.</div>`;
+        notes += nt(@@j:coach.n.nofull.h@@, @@j:coach.n.nofull@@);
       } else {
-        notes += `<div><span class="nh">Zu spätes Aufziehen:</span> ${r.apexToFullS.toFixed(2)}s vom Apex bis Vollgas — sollte unter 1.0s liegen. Früher aufmachen, das Heck stabilisiert sich mit Gas.</div>`;
+        notes += nt(@@j:coach.n.late.h@@, @@j:coach.n.late@@, {s: r.apexToFullS.toFixed(2)});
       }
     } else if (r.rampScore === 'warn'){
-      notes += `<div><span class="nh">Aufziehen okay, geht aber schneller:</span> ${r.apexToFullS.toFixed(2)}s bis Vollgas. Ideal: unter 1.0s.</div>`;
+      notes += nt(@@j:coach.n.ramp_ok.h@@, @@j:coach.n.ramp_ok@@, {s: r.apexToFullS.toFixed(2)});
     } else {
-      notes += `<div><span class="nh">Aufziehen knackig:</span> ${r.apexToFullS.toFixed(2)}s vom Apex bis Vollgas — sauber.</div>`;
+      notes += nt(@@j:coach.n.ramp_good.h@@, @@j:coach.n.ramp_good@@, {s: r.apexToFullS.toFixed(2)});
     }
     if (r.smoothScore === 'bad'){
-      notes += `<div><span class="nh">Schwankendes Aufziehen:</span> ${r.pumpDrops} Rücknahmen über 10% im Anstieg. Linear durchziehen statt nachgreifen.</div>`;
+      notes += nt(@@j:coach.n.unsteady.h@@, @@j:coach.n.unsteady@@, {n: r.pumpDrops});
     } else if (r.smoothScore === 'warn'){
-      notes += `<div><span class="nh">Eine Korrektur im Aufziehen:</span> einmal zurückgenommen — vermeidbar?</div>`;
+      notes += nt(@@j:coach.n.one_corr.h@@, @@j:coach.n.one_corr@@);
     }
     if (r.straightScore === 'bad'){
-      notes += `<div><span class="nh">Gerade nicht voll genutzt:</span> Nur ${Math.round(r.straightPct*100)}% der Geraden-Samples mit Vollgas. Gas konsequent durchziehen wenn das Bike aufrichtet.</div>`;
+      notes += nt(@@j:coach.n.str_bad.h@@, @@j:coach.n.str_bad@@, {p: Math.round(r.straightPct*100)});
     } else if (r.straightScore === 'warn'){
-      notes += `<div><span class="nh">Gerade okay, geht voller:</span> ${Math.round(r.straightPct*100)}% Vollgas-Anteil. Ziel: > 80%.</div>`;
+      notes += nt(@@j:coach.n.str_warn.h@@, @@j:coach.n.str_warn@@, {p: Math.round(r.straightPct*100)});
     } else if (r.straightScore === 'good'){
-      notes += `<div><span class="nh">Gerade gut genutzt:</span> ${Math.round(r.straightPct*100)}% Vollgas auf der Geraden.</div>`;
+      notes += nt(@@j:coach.n.str_good.h@@, @@j:coach.n.str_good@@, {p: Math.round(r.straightPct*100)});
     }
 
     const spark = renderSparkline(r.sparkData, r.sparkLean);
@@ -3457,7 +3444,7 @@ const accelAnalysis = (function(){
         </div>
         <div class="bz-spark">
           ${spark}
-          <span class="sp-label">GAS${r.sparkLean ? ' + LEAN' : ''}</span>
+          <span class="sp-label">${@@j:coach.pz.gas@@}${r.sparkLean ? ' + LEAN' : ''}</span>
         </div>
       </div>`;
   }
@@ -3856,7 +3843,7 @@ const electronicsAnalysis = (function(){
     try { renderInner(); }
     catch (e){
       host.innerHTML = `<div class="ba-empty" style="color:#ffaa00">
-        FEHLER IN DER ELEKTRONIK-ANALYSE — ${escapeHTML(e.message || String(e))}
+        ${@@j:coach.elec.error@@} — ${escapeHTML(e.message || String(e))}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
     }
@@ -3866,8 +3853,7 @@ const electronicsAnalysis = (function(){
     const extras = DATA.extras || [];
     if (!extras.length){
       host.innerHTML = '<div class="ba-empty">' +
-        '→ DIESE RUNDE HAT KEINE ZUSATZ-KANÄLE. ' +
-        'Die Elektronik-Analyse braucht mindestens Vorder- und Hinterrad-Drehzahl.</div>';
+        escapeHTML(@@j:coach.elec.no_extras@@) + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
@@ -3884,15 +3870,14 @@ const electronicsAnalysis = (function(){
       // Pflicht-Channels fehlen — zeige Auswahl-Hinweis wie in Bremsen/Beschleunigen.
       // v21.44 — Channel-Liste entfernt, die Channels stehen schon im Picker oben.
       const missing = [];
-      if (!vfCh) missing.push('DREHZAHL VORDERRAD');
-      if (!vrCh) missing.push('DREHZAHL HINTERRAD');
+      if (!vfCh) missing.push(@@j:role.wheel_speed_front.label@@);
+      if (!vrCh) missing.push(@@j:role.wheel_speed_rear.label@@);
       host.innerHTML = `<div class="ba-empty" style="text-align:left;line-height:1.7">
         <div style="color:var(--accent);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.04em;margin-bottom:8px">
-          PFLICHT-KANAL FEHLT: ${missing.join(' + ')}
+          ${@@j:coach.req_missing@@} ${missing.join(' + ')}
         </div>
         <div style="color:var(--ink-dim);text-transform:none;letter-spacing:0;font-size:13px">
-          Klick oben auf den Standardkanal und wähle den passenden Datenkanal aus.
-          Die Analyse startet, sobald Vorderrad- und Hinterrad-Drehzahl zugeordnet sind.
+          ${@@j:coach.elec.missing_hint@@}
         </div>
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
@@ -3908,16 +3893,14 @@ const electronicsAnalysis = (function(){
 
     if (vf.length < 10 || vf.length !== vr.length){
       host.innerHTML = `<div class="ba-empty">
-        VORDER-/HINTERRAD-DREHZAHL HABEN UNTERSCHIEDLICHE GRIDS
-        (${vf.length} vs ${vr.length} Samples)
+        ${tx(@@j:coach.elec.grid_mismatch@@, {a: vf.length, b: vr.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       return;
     }
     if (dist.length !== vf.length){
       host.innerHTML = `<div class="ba-empty">
-        DREHZAHL-KANÄLE PASSEN NICHT ZUM DISTANZ-GRID
-        (${vf.length} vs ${dist.length} Samples)
+        ${tx(@@j:coach.elec.dist_mismatch@@, {a: vf.length, b: dist.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       return;
@@ -3936,16 +3919,14 @@ const electronicsAnalysis = (function(){
 
     // Summary
     const optMissing = [];
-    if (!thrCh)  optMissing.push('GASGRIFF');
-    if (!leanCh) optMissing.push('SCHRÄGLAGE');
-    if (!tcCh)   optMissing.push('STATUS TC');
-    if (!wcCh)   optMissing.push('STATUS WC');
+    if (!thrCh)  optMissing.push(@@j:role.throttle.label@@);
+    if (!leanCh) optMissing.push(@@j:role.lean.label@@);
+    if (!tcCh)   optMissing.push(@@j:role.tc_status.label@@);
+    if (!wcCh)   optMissing.push(@@j:role.wc_status.label@@);
     let optBanner = '';
     if (optMissing.length){
       optBanner = `<div class="ba-note-warn">
-        ⚠ Optionale Kanäle nicht zugeordnet: ${escapeHTML(optMissing.join(', '))} —
-        die zugehörigen Ereignisse werden ausgelassen.
-        Pflicht-Kanäle (Drehzahl Vorder- + Hinterrad) reichen für Slip-/Spike-Erkennung.
+        ${tx(@@j:coach.elec.opt_missing@@, {list: escapeHTML(optMissing.join(', '))})}
       </div>`;
     }
 
@@ -3958,11 +3939,11 @@ const electronicsAnalysis = (function(){
 
     let summary;
     if (total === 0){
-      summary = 'OK — Keine auffälligen Elektronik-Eingriffe oder Wheelspeed-Anomalien.';
+      summary = @@j:coach.elec.sum.ok@@;
     } else if (total <= 3){
-      summary = `HINWEISE — ${total} Ereignis${total===1?'':'se'} erkannt. Sieh dir die Details an.`;
+      summary = tx(total === 1 ? @@j:coach.elec.sum.warn_one@@ : @@j:coach.elec.sum.warn@@, {n: total});
     } else {
-      summary = `FOKUS — ${total} Ereignisse erkannt. Setup-Anpassung wahrscheinlich sinnvoll.`;
+      summary = tx(@@j:coach.elec.sum.bad@@, {n: total});
     }
 
     let html = `
@@ -3971,7 +3952,7 @@ const electronicsAnalysis = (function(){
         <div class="bas-counts">
           <span>${total} EVENTS</span>
           ${cntSpike ? `<span class="n" style="color:#ff3d3d">${cntSpike} SPIKE</span>` : ''}
-          ${cntOsc   ? `<span class="n" style="color:#ff9933">${cntOsc} SCHWANKUNG</span>` : ''}
+          ${cntOsc   ? `<span class="n" style="color:#ff9933">${cntOsc} ${@@j:coach.ev.osc_short@@}</span>` : ''}
           ${cntSlip  ? `<span class="n" style="color:#ffcc33">${cntSlip} SLIP/LOCK</span>` : ''}
           ${cntTC    ? `<span class="n" style="color:#3aff7a">${cntTC} TC</span>` : ''}
           ${cntWC    ? `<span class="n" style="color:#00d4ff">${cntWC} WC</span>` : ''}
@@ -3992,11 +3973,11 @@ const electronicsAnalysis = (function(){
       };
       html += `
         <div class="elec-event-table head">
-          <div>#</div><div>TYP</div><div>BESCHREIBUNG</div><div>POSITION</div><div>VERLAUF</div>
+          <div>#</div><div>${@@j:coach.ev.type@@}</div><div>${@@j:coach.ev.desc@@}</div><div>POSITION</div><div>${@@j:coach.ev.trace@@}</div>
         </div>`;
       allEvents.forEach(ev => { html += renderEventRow(ev, ctx); });
     } else {
-      html += `<div class="ba-empty">KEINE EREIGNISSE — SAUBERE RUNDE.</div>`;
+      html += `<div class="ba-empty">${@@j:coach.elec.no_events@@}</div>`;
     }
     host.innerHTML = html;
 
@@ -4049,34 +4030,23 @@ const electronicsAnalysis = (function(){
     if (ev.type === 'spike'){
       cls = 'spike'; typeLabel = '⚡ SPIKE';
       const rate = ev.peakRate || 0;
-      desc = `<span class="nh">Hinterrad-Drehzahl steigt sehr schnell:</span> ` +
-             `Peak-Rate ${rate.toFixed(0)} (V-Einheit/s). ` +
-             `Mögliche Ursache: Schlupf beim Herausbeschleunigen, TC-Lücke oder Wheelie. ` +
-             `Setup-Hinweis: TC-Stufe oder Wheelie-Control prüfen.`;
+      desc = dsc(@@j:coach.ev.spike.h@@, @@j:coach.ev.spike@@, {rate: rate.toFixed(0)});
       sparkChannels = [{data: vr, color: '#ff3d3d', width: 2}];
       sparkLabel = 'V_REAR';
     } else if (ev.type === 'osc'){
-      cls = 'osc'; typeLabel = '∿ SCHWANKUNG';
+      cls = 'osc'; typeLabel = @@j:coach.ev.osc@@;
       const pct = Math.round((ev.peakScore || 0) * 100);
-      desc = `<span class="nh">Hinterrad-Drehzahl schwankt stark:</span> ` +
-             `relative Streuung bis ${pct}%. ` +
-             `Mögliche Ursache: Hopping/Chatter, ungünstige Federabstimmung am Hinterrad, ` +
-             `oder ein zu aggressives TC-Eingriffsverhalten (pumpen).`;
+      desc = dsc(@@j:coach.ev.osc.h@@, @@j:coach.ev.osc_desc@@, {pct: pct});
       sparkChannels = [{data: vr, color: '#ff9933', width: 2}];
       sparkLabel = 'V_REAR';
     } else if (ev.type === 'slip'){
       cls = 'slip';
       if ((ev.peakDelta || 0) > 0){
-        typeLabel = '↑ SCHLUPF HINTEN';
-        desc = `<span class="nh">Hinterrad schneller als Vorderrad:</span> ` +
-               `Peak-Differenz ${ev.peakDelta.toFixed(1)}. ` +
-               `Antriebs-Schlupf — Reifen kommt nicht durch, oder TC greift zu spät.`;
+        typeLabel = @@j:coach.ev.slip_rear@@;
+        desc = dsc(@@j:coach.ev.slip.h@@, @@j:coach.ev.slip@@, {d: ev.peakDelta.toFixed(1)});
       } else {
-        typeLabel = '↓ LOCKUP VORN';
-        desc = `<span class="nh">Vorderrad langsamer als Hinterrad:</span> ` +
-               `Peak-Differenz ${Math.abs(ev.peakDelta).toFixed(1)}. ` +
-               `Typisch beim sehr harten Anbremsen — wenn das öfter passiert, ` +
-               `evtl. ABS- oder Bremsdruck-Setup anschauen.`;
+        typeLabel = @@j:coach.ev.lockup_front@@;
+        desc = dsc(@@j:coach.ev.lockup.h@@, @@j:coach.ev.lockup@@, {d: Math.abs(ev.peakDelta).toFixed(1)});
       }
       // Both wheel speeds, share the Y-axis (gleiche Einheit).
       sparkChannels = [
@@ -4085,12 +4055,8 @@ const electronicsAnalysis = (function(){
       ];
       sparkLabel = 'V_FRONT / V_REAR';
     } else if (ev.type === 'tc'){
-      cls = 'tc'; typeLabel = '◉ TC AKTIV';
-      desc = `<span class="nh">Traction Control greift ein:</span> ` +
-             `Status-Wert wechselt von ${ev.restVal} auf ${ev.peakVal}. ` +
-             `Dauer ${durS.toFixed(2)}s. ` +
-             `Häufige TC-Eingriffe deuten auf zu viel Schlupf — Reifen, ` +
-             `Setup oder eine niedrigere TC-Stufe testen.`;
+      cls = 'tc'; typeLabel = @@j:coach.ev.tc_active@@;
+      desc = dsc(@@j:coach.ev.tc.h@@, @@j:coach.ev.tc@@, {from: ev.restVal, to: ev.peakVal, s: durS.toFixed(2)});
       // TC-Status primary (eigene Skala), V_rear im Hintergrund als Kontext
       sparkChannels = [
         {data: vr, color: '#666',    width: 1, opacity: 0.6, scale: 'rear'},
@@ -4098,17 +4064,13 @@ const electronicsAnalysis = (function(){
       ];
       sparkLabel = 'TC + V_REAR';
     } else if (ev.type === 'wc'){
-      cls = 'wc'; typeLabel = '◉ WC AKTIV';
-      desc = `<span class="nh">Wheelie Control greift ein:</span> ` +
-             `Status-Wert wechselt von ${ev.restVal} auf ${ev.peakVal}. ` +
-             `Dauer ${durS.toFixed(2)}s. ` +
-             `Wenn die WC oft greift, lohnt es sich, die Stufe zu reduzieren, ` +
-             `um nicht Leistung zu verschenken.`;
+      cls = 'wc'; typeLabel = @@j:coach.ev.wc_active@@;
+      desc = dsc(@@j:coach.ev.wc.h@@, @@j:coach.ev.wc@@, {from: ev.restVal, to: ev.peakVal, s: durS.toFixed(2)});
       sparkChannels = [
         {data: thr || vr, color: '#666',    width: 1, opacity: 0.6, scale: 'thr'},
         {data: wc,        color: '#00d4ff', width: 2, scale: 'wc'},
       ];
-      sparkLabel = (thr ? 'WC + GASGRIFF' : 'WC + V_REAR');
+      sparkLabel = (thr ? 'WC + ' + @@j:role.throttle.label@@ : 'WC + V_REAR');
     }
 
     // Render a tight ±10-sample buffer around the event window so the
@@ -4742,7 +4704,7 @@ const suspensionAnalysis = (function(){
   function renderHistogram(svgEl, hist, label){
     if (!svgEl) return;
     if (!hist || hist.bins.length === 0){
-      svgEl.innerHTML = `<text x="300" y="140" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#6a6a6a">KEINE DATEN</text>`;
+      svgEl.innerHTML = `<text x="300" y="140" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#6a6a6a">${@@j:dv.empty.data@@}</text>`;
       return;
     }
     const W = 600, H = 280;
@@ -4789,8 +4751,8 @@ const suspensionAnalysis = (function(){
     });
 
     // Achsen-Beschriftungen
-    html += `<text class="hb-axis-label" x="${PAD_L + plotW/2}" y="${H - 6}" text-anchor="middle">${label} (links: AUSFEDERN · rechts: EINFEDERN)</text>`;
-    html += `<text class="hb-axis-label" x="${PAD_L - 28}" y="${PAD_T + plotH/2}" text-anchor="middle" transform="rotate(-90 ${PAD_L - 28} ${PAD_T + plotH/2})">ZEITANTEIL</text>`;
+    html += `<text class="hb-axis-label" x="${PAD_L + plotW/2}" y="${H - 6}" text-anchor="middle">${label} ${@@j:coach.hist.axis@@}</text>`;
+    html += `<text class="hb-axis-label" x="${PAD_L - 28}" y="${PAD_T + plotH/2}" text-anchor="middle" transform="rotate(-90 ${PAD_L - 28} ${PAD_T + plotH/2})">${@@j:coach.hist.share@@}</text>`;
 
     svgEl.innerHTML = html;
   }
@@ -4801,7 +4763,7 @@ const suspensionAnalysis = (function(){
     try { renderInner(); }
     catch (e){
       host.innerHTML = `<div class="ba-empty" style="color:#ffaa00">
-        FEHLER IN DER FAHRWERKS-ANALYSE — ${escapeHTML(e.message || String(e))}
+        ${@@j:coach.susp.error@@} — ${escapeHTML(e.message || String(e))}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       if (histSection) histSection.hidden = true;
@@ -4812,8 +4774,7 @@ const suspensionAnalysis = (function(){
     const extras = DATA.extras || [];
     if (!extras.length){
       host.innerHTML = '<div class="ba-empty">' +
-        '→ DIESE RUNDE HAT KEINE ZUSATZ-KANÄLE. ' +
-        'Die Fahrwerks-Analyse braucht Federweg-Sensoren an Gabel und Federbein.</div>';
+        escapeHTML(@@j:coach.susp.no_extras@@) + '</div>';
       if (mapWrap) mapWrap.hidden = true;
       if (histSection) histSection.hidden = true;
       return;
@@ -4825,15 +4786,14 @@ const suspensionAnalysis = (function(){
 
     if (!forkCh || !shockCh){
       const missing = [];
-      if (!forkCh)  missing.push('FEDERWEG GABEL');
-      if (!shockCh) missing.push('FEDERWEG FEDERBEIN');
+      if (!forkCh)  missing.push(@@j:role.suspension_fork.label@@);
+      if (!shockCh) missing.push(@@j:role.suspension_shock.label@@);
       host.innerHTML = `<div class="ba-empty" style="text-align:left;line-height:1.7">
         <div style="color:var(--accent);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.04em;margin-bottom:8px">
-          PFLICHT-KANAL FEHLT: ${missing.join(' + ')}
+          ${@@j:coach.req_missing@@} ${missing.join(' + ')}
         </div>
         <div style="color:var(--ink-dim);text-transform:none;letter-spacing:0;font-size:13px">
-          Klick oben auf den Standardkanal und wähle den passenden Datenkanal aus.
-          Die Analyse startet, sobald Gabel- und Federbein-Federweg zugeordnet sind.
+          ${@@j:coach.susp.missing_hint@@}
         </div>
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
@@ -4850,8 +4810,7 @@ const suspensionAnalysis = (function(){
 
     if (fork.length < 10 || fork.length !== shock.length){
       host.innerHTML = `<div class="ba-empty">
-        GABEL-/FEDERBEIN-FEDERWEG HABEN UNTERSCHIEDLICHE GRIDS
-        (${fork.length} vs ${shock.length} Samples)
+        ${tx(@@j:coach.susp.grid_mismatch@@, {a: fork.length, b: shock.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       if (histSection) histSection.hidden = true;
@@ -4859,8 +4818,7 @@ const suspensionAnalysis = (function(){
     }
     if (dist.length !== fork.length){
       host.innerHTML = `<div class="ba-empty">
-        FEDERWEG-KANÄLE PASSEN NICHT ZUM DISTANZ-GRID
-        (${fork.length} vs ${dist.length} Samples)
+        ${tx(@@j:coach.susp.dist_mismatch@@, {a: fork.length, b: dist.length})}
       </div>`;
       if (mapWrap) mapWrap.hidden = true;
       if (histSection) histSection.hidden = true;
@@ -4899,16 +4857,13 @@ const suspensionAnalysis = (function(){
 
     let summary;
     if (total === 0){
-      summary = 'OK — Fahrwerk arbeitet im erwarteten Bereich. Keine Auffälligkeiten.';
+      summary = @@j:coach.susp.sum.ok@@;
     } else if (cntBlock > 0){
-      summary = `FOKUS — ${cntBlock} BLOCK-Ereignis${cntBlock===1?'':'se'} erkannt. ` +
-                `Federweg reicht hier nicht — Vorspannung / Druckstufe anpassen.`;
+      summary = tx(cntBlock === 1 ? @@j:coach.susp.sum.block_one@@ : @@j:coach.susp.sum.block@@, {n: cntBlock});
     } else if (cntTop > 0){
-      summary = `HINWEISE — ${cntTop} TOP-OUT-Ereignis${cntTop===1?'':'se'} erkannt. ` +
-                `Federung schlägt voll aus — Rebound-Dämpfung / Vorspannung prüfen.`;
+      summary = tx(cntTop === 1 ? @@j:coach.susp.sum.top_one@@ : @@j:coach.susp.sum.top@@, {n: cntTop});
     } else {
-      summary = `HINWEISE — ${cntBump} BUMP-Treffer erkannt. ` +
-                `Punkte auf der Trackmap markieren harte Stöße (Curbs, Bumps).`;
+      summary = tx(@@j:coach.susp.sum.bump@@, {n: cntBump});
     }
 
     let html = `
@@ -4916,12 +4871,12 @@ const suspensionAnalysis = (function(){
         <div class="bas-headline">${escapeHTML(summary)}</div>
         <div class="bas-counts">
           <span>${total} EVENTS</span>
-          ${cntBlockFork  ? `<span class="n" style="color:#ff3d3d">${cntBlockFork} GABEL BLOCK</span>` : ''}
-          ${cntBlockShock ? `<span class="n" style="color:#ff9933">${cntBlockShock} FEDERBEIN BLOCK</span>` : ''}
-          ${cntTopFork    ? `<span class="n" style="color:#33ccff">${cntTopFork} GABEL TOP-OUT</span>` : ''}
-          ${cntTopShock   ? `<span class="n" style="color:#3aff7a">${cntTopShock} FEDERBEIN TOP-OUT</span>` : ''}
-          ${cntBumpFork   ? `<span class="n" style="color:#ffcc33">${cntBumpFork} GABEL BUMP</span>` : ''}
-          ${cntBumpShock  ? `<span class="n" style="color:#cc88ff">${cntBumpShock} FEDERBEIN BUMP</span>` : ''}
+          ${cntBlockFork  ? `<span class="n" style="color:#ff3d3d">${cntBlockFork} ${@@j:coach.cnt.fork_block@@}</span>` : ''}
+          ${cntBlockShock ? `<span class="n" style="color:#ff9933">${cntBlockShock} ${@@j:coach.cnt.shock_block@@}</span>` : ''}
+          ${cntTopFork    ? `<span class="n" style="color:#33ccff">${cntTopFork} ${@@j:coach.cnt.fork_top@@}</span>` : ''}
+          ${cntTopShock   ? `<span class="n" style="color:#3aff7a">${cntTopShock} ${@@j:coach.cnt.shock_top@@}</span>` : ''}
+          ${cntBumpFork   ? `<span class="n" style="color:#ffcc33">${cntBumpFork} ${@@j:coach.cnt.fork_bump@@}</span>` : ''}
+          ${cntBumpShock  ? `<span class="n" style="color:#cc88ff">${cntBumpShock} ${@@j:coach.cnt.shock_bump@@}</span>` : ''}
         </div>
       </div>`;
 
@@ -4929,19 +4884,19 @@ const suspensionAnalysis = (function(){
       const ctx = { dist, time, fork, shock, vFork, vShock };
       html += `
         <div class="susp-event-table head">
-          <div>#</div><div>TYP</div><div>BESCHREIBUNG</div><div>POSITION</div><div>VERLAUF</div>
+          <div>#</div><div>${@@j:coach.ev.type@@}</div><div>${@@j:coach.ev.desc@@}</div><div>POSITION</div><div>${@@j:coach.ev.trace@@}</div>
         </div>`;
       allEvents.forEach(ev => { html += renderEventRow(ev, ctx); });
     } else {
-      html += `<div class="ba-empty">KEINE EREIGNISSE — FAHRWERK ARBEITET UNAUFFÄLLIG.</div>`;
+      html += `<div class="ba-empty">${@@j:coach.susp.no_events@@}</div>`;
     }
     host.innerHTML = html;
 
     // Histogramme — immer rendern wenn Pflicht-Kanäle da sind
     const histFork  = buildHistogram(vFork);
     const histShock = buildHistogram(vShock);
-    renderHistogram(histForkEl,  histFork,  'GESCHWINDIGKEIT (mm/s)');
-    renderHistogram(histShockEl, histShock, 'GESCHWINDIGKEIT (mm/s)');
+    renderHistogram(histForkEl,  histFork,  @@j:coach.hist.speed@@);
+    renderHistogram(histShockEl, histShock, @@j:coach.hist.speed@@);
     if (histSection) histSection.hidden = false;
 
     // Trackmap
@@ -4985,72 +4940,48 @@ const suspensionAnalysis = (function(){
     let sparkData = null, sparkColor = '#ffffff', sparkLabel = '';
     if (ev.type === 'block-fork'){
       cls = 'block-fork';
-      typeLabel = '↑ GABEL AUF BLOCK';
-      desc = `<span class="nh">Federweg Gabel hängt am Maximum:</span> ` +
-             `Peak ${ev.peakVal.toFixed(1)} (max ${ev.rangeMax.toFixed(1)}), ` +
-             `Anstieg ${ev.rise.toFixed(1)} zuvor. ` +
-             `Setup-Hinweis: Druckstufe vorne stärker, Vorspannung prüfen, ` +
-             `evtl. härtere Feder.`;
+      typeLabel = @@j:coach.ev.fork_block@@;
+      desc = dsc(@@j:coach.ev.fork_block.h@@, @@j:coach.ev.fork_block_desc@@, {peak: ev.peakVal.toFixed(1), max: ev.rangeMax.toFixed(1), rise: ev.rise.toFixed(1)});
       sparkData = fork;
       sparkColor = '#ff3d3d';
-      sparkLabel = 'FEDERWEG GABEL';
+      sparkLabel = @@j:role.suspension_fork.label@@;
     } else if (ev.type === 'block-shock'){
       cls = 'block-shock';
-      typeLabel = '↑ FEDERBEIN AUF BLOCK';
-      desc = `<span class="nh">Federweg Federbein hängt am Maximum:</span> ` +
-             `Peak ${ev.peakVal.toFixed(1)} (max ${ev.rangeMax.toFixed(1)}), ` +
-             `Anstieg ${ev.rise.toFixed(1)} zuvor. ` +
-             `Setup-Hinweis: Druckstufe hinten stärker, Vorspannung prüfen, ` +
-             `evtl. härtere Feder.`;
+      typeLabel = @@j:coach.ev.shock_block@@;
+      desc = dsc(@@j:coach.ev.shock_block.h@@, @@j:coach.ev.shock_block_desc@@, {peak: ev.peakVal.toFixed(1), max: ev.rangeMax.toFixed(1), rise: ev.rise.toFixed(1)});
       sparkData = shock;
       sparkColor = '#ff9933';
-      sparkLabel = 'FEDERWEG FEDERBEIN';
+      sparkLabel = @@j:role.suspension_shock.label@@;
     } else if (ev.type === 'topping-fork'){
       cls = 'topping-fork';
-      typeLabel = '↓ GABEL TOP-OUT';
-      desc = `<span class="nh">Federweg Gabel komplett ausgefedert:</span> ` +
-             `Minimum ${ev.minVal.toFixed(1)} (Range-Min ${ev.rangeMin.toFixed(1)}), ` +
-             `Abfall ${ev.drop.toFixed(1)} zuvor. ` +
-             `Setup-Hinweis: Rebound (Zugstufe) Gabel verlangsamen, ` +
-             `Vorspannung erhöhen.`;
+      typeLabel = @@j:coach.ev.fork_top@@;
+      desc = dsc(@@j:coach.ev.fork_top.h@@, @@j:coach.ev.fork_top_desc@@, {min: ev.minVal.toFixed(1), rmin: ev.rangeMin.toFixed(1), drop: ev.drop.toFixed(1)});
       sparkData = fork;
       sparkColor = '#33ccff';
-      sparkLabel = 'FEDERWEG GABEL';
+      sparkLabel = @@j:role.suspension_fork.label@@;
     } else if (ev.type === 'topping-shock'){
       cls = 'topping-shock';
-      typeLabel = '↓ FEDERBEIN TOP-OUT';
-      desc = `<span class="nh">Federweg Federbein komplett ausgefedert:</span> ` +
-             `Minimum ${ev.minVal.toFixed(1)} (Range-Min ${ev.rangeMin.toFixed(1)}), ` +
-             `Abfall ${ev.drop.toFixed(1)} zuvor. ` +
-             `Häufig bei Wheelies. Setup-Hinweis: Rebound (Zugstufe) ` +
-             `hinten verlangsamen, Vorspannung erhöhen.`;
+      typeLabel = @@j:coach.ev.shock_top@@;
+      desc = dsc(@@j:coach.ev.shock_top.h@@, @@j:coach.ev.shock_top_desc@@, {min: ev.minVal.toFixed(1), rmin: ev.rangeMin.toFixed(1), drop: ev.drop.toFixed(1)});
       sparkData = shock;
       sparkColor = '#3aff7a';
-      sparkLabel = 'FEDERWEG FEDERBEIN';
+      sparkLabel = @@j:role.suspension_shock.label@@;
     } else if (ev.type === 'bump-fork'){
       cls = 'bump-fork';
-      typeLabel = '⚡ GABEL BUMP';
-      const direction = ev.peakSigned > 0 ? 'Einfeder' : 'Ausfeder';
-      desc = `<span class="nh">Harter Schlag auf die Gabel:</span> ` +
-             `${direction}-Peak ${Math.abs(ev.peakSigned).toFixed(0)} mm/s ` +
-             `(Schwelle ${ev.threshold.toFixed(0)} mm/s). ` +
-             `Streckenunebenheit oder Curb. Wiederholt sich das hier immer: ` +
-             `Druckstufe / Highspeed-Compression prüfen.`;
+      typeLabel = @@j:coach.ev.fork_bump@@;
+      const direction = ev.peakSigned > 0 ? @@j:coach.ev.compression@@ : @@j:coach.ev.rebound@@;
+      desc = dsc(@@j:coach.ev.fork_bump.h@@, @@j:coach.ev.bump_desc@@, {dir: direction, peak: Math.abs(ev.peakSigned).toFixed(0), thr: ev.threshold.toFixed(0)});
       sparkData = fork;
       sparkColor = '#ffcc33';
-      sparkLabel = 'FEDERWEG GABEL';
+      sparkLabel = @@j:role.suspension_fork.label@@;
     } else if (ev.type === 'bump-shock'){
       cls = 'bump-shock';
-      typeLabel = '⚡ FEDERBEIN BUMP';
-      const direction = ev.peakSigned > 0 ? 'Einfeder' : 'Ausfeder';
-      desc = `<span class="nh">Harter Schlag auf das Federbein:</span> ` +
-             `${direction}-Peak ${Math.abs(ev.peakSigned).toFixed(0)} mm/s ` +
-             `(Schwelle ${ev.threshold.toFixed(0)} mm/s). ` +
-             `Streckenunebenheit oder Curb. Wiederholt sich das hier immer: ` +
-             `Druckstufe / Highspeed-Compression prüfen.`;
+      typeLabel = @@j:coach.ev.shock_bump@@;
+      const direction = ev.peakSigned > 0 ? @@j:coach.ev.compression@@ : @@j:coach.ev.rebound@@;
+      desc = dsc(@@j:coach.ev.shock_bump.h@@, @@j:coach.ev.bump_desc@@, {dir: direction, peak: Math.abs(ev.peakSigned).toFixed(0), thr: ev.threshold.toFixed(0)});
       sparkData = shock;
       sparkColor = '#cc88ff';
-      sparkLabel = 'FEDERWEG FEDERBEIN';
+      sparkLabel = @@j:role.suspension_shock.label@@;
     }
 
     const where = `${Math.round(startD)} – ${Math.round(endD)} m<br>${durS.toFixed(2)} s`;

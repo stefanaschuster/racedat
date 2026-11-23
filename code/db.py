@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from texts import T
+
 
 class EmailNotVerifiedError(Exception):
     """Raised by DB.verify_login() when credentials are correct but the
@@ -836,9 +838,9 @@ class DB:
         Returns the new user_id."""
         email = (email or "").strip().lower()
         if not email or "@" not in email:
-            raise ValueError("E-Mail-Adresse ungültig.")
+            raise ValueError(T("err.email_invalid"))
         if not password or len(password) < 6:
-            raise ValueError("Passwort muss mindestens 6 Zeichen lang sein.")
+            raise ValueError(T("err.pw_short"))
         pwd_hash = hash_password(password)
         with self._cur() as cur:
             try:
@@ -849,7 +851,7 @@ class DB:
                      datetime.now(timezone.utc).isoformat(timespec="seconds")),
                 )
             except sqlite3.IntegrityError:
-                raise ValueError(f"User mit E-Mail '{email}' existiert bereits.")
+                raise ValueError(T("err.user_exists", email=email))
             return cur.lastrowid
 
     # v23.4 — Self-service registration -------------------------------------
@@ -865,9 +867,9 @@ class DB:
         Raises ValueError on invalid input or if the e-mail is taken."""
         email = (email or "").strip().lower()
         if not email or "@" not in email:
-            raise ValueError("E-Mail-Adresse ungültig.")
+            raise ValueError(T("err.email_invalid"))
         if not password or len(password) < 6:
-            raise ValueError("Passwort muss mindestens 6 Zeichen lang sein.")
+            raise ValueError(T("err.pw_short"))
         pwd_hash = hash_password(password)
         token = secrets.token_urlsafe(32)
         now = datetime.now(timezone.utc)
@@ -883,7 +885,7 @@ class DB:
                      token, str(expires), now.isoformat(timespec="seconds")),
                 )
             except sqlite3.IntegrityError:
-                raise ValueError(f"User mit E-Mail '{email}' existiert bereits.")
+                raise ValueError(T("err.user_exists", email=email))
             return cur.lastrowid, token
 
     def get_user_by_verify_token(self, token: str) -> Optional[Dict[str, Any]]:
@@ -948,7 +950,7 @@ class DB:
 
     def update_user_password(self, user_id: int, password: str) -> bool:
         if not password or len(password) < 6:
-            raise ValueError("Passwort muss mindestens 6 Zeichen lang sein.")
+            raise ValueError(T("err.pw_short"))
         pwd_hash = hash_password(password)
         with self._cur() as cur:
             cur.execute("UPDATE users SET password_hash = ? WHERE id = ?",
@@ -1121,9 +1123,9 @@ class DB:
         something to bind to even if the user forgot to tick)."""
         name = (name or "").strip()
         if not name:
-            raise ValueError("Bike-Name darf nicht leer sein.")
+            raise ValueError(T("err.bike_name_empty"))
         if len(name) > 200:
-            raise ValueError("Bike-Name zu lang (max 200 Zeichen).")
+            raise ValueError(T("err.bike_name_long"))
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._cur() as cur:
             cur.execute("SELECT COUNT(*) AS n FROM bikes WHERE user_id = ?",
@@ -1160,9 +1162,9 @@ class DB:
             if new_name is not None:
                 new_name = new_name.strip()
                 if not new_name:
-                    raise ValueError("Bike-Name darf nicht leer sein.")
+                    raise ValueError(T("err.bike_name_empty"))
                 if len(new_name) > 200:
-                    raise ValueError("Bike-Name zu lang (max 200 Zeichen).")
+                    raise ValueError(T("err.bike_name_long"))
                 cur.execute(
                     "UPDATE bikes SET name = ?, image_path = ? WHERE id = ?",
                     (new_name, new_img, int(bike_id)),

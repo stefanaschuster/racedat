@@ -16,6 +16,7 @@ of where their respective S/F lines actually were.
 """
 from typing import Tuple
 import numpy as np
+from texts import T, channel_name
 
 
 def _haversine_m(lat1, lon1, lat2, lon2):
@@ -193,7 +194,7 @@ def align_laps(lap_a, lap_b, n_samples=500, *, gps_anchor=True,
                 continue
             out.append({
                 "id":   key,
-                "name": ch.get("name") or key,
+                "name": channel_name(ch.get("name") or key),
                 "unit": ch.get("unit") or "",
                 "min":  float(finite.min()),
                 "max":  float(finite.max()),
@@ -321,11 +322,11 @@ def segment_track(aligned, *, smooth_m: float = 25.0,
     for sg in segs:
         if sg[2]:
             k_count += 1
-            label = f"K{k_count}"
+            label = T("seg.corner", n=k_count)
             kind = "kurve"
         else:
             g_count += 1
-            label = f"G{g_count}"
+            label = T("seg.straight", n=g_count)
             kind = "gerade"
         out.append({"i0": int(sg[0]), "i1": int(sg[1]),
                     "kind": kind, "label": label})

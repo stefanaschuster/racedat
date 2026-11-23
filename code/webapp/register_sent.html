@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Fast geschafft · Racedat</title>
+<title>@@t:sent.eyebrow@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -46,25 +46,20 @@ footer{margin-top:48px;color:var(--ink-faint);font-family:'JetBrains Mono',monos
 {{HEADER}}
 <div class="page">
   <div class="icon">✉</div>
-  <div class="eyebrow">Fast geschafft</div>
-  <h1>POSTFACH PRÜFEN</h1>
+  <div class="eyebrow">@@t:sent.eyebrow@@</div>
+  <h1>@@t:sent.h1@@</h1>
   <div class="subtitle">
-    Wir haben eine Bestätigungsmail an <strong>{{EMAIL}}</strong> geschickt.
-    Klick den Link darin, um deinen Account zu aktivieren
-    (gültig 24 Stunden).
+    @@t:sent.text_before@@ <strong>{{EMAIL}}</strong> @@t:sent.text_after@@
   </div>
 
   <form method="POST" action="/register/resend">
     <input type="hidden" name="email" value="{{EMAIL}}">
-    <button type="submit" class="link-btn">Mail nicht angekommen? Erneut senden</button>
+    <button type="submit" class="link-btn">@@t:sent.resend@@</button>
   </form>
 
-  <div class="note">
-    Nichts im Postfach — auch nicht im Spam-Ordner? Dann kontaktiere bitte
-    den Admin.
-  </div>
+  <div class="note">@@t:sent.note@@</div>
 
-  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></footer>
+  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></footer>
 </div>
 </body>
 </html>

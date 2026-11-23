@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -167,13 +167,9 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 <div class="page">
   {{FLASH}}
 
-  <div class="eyebrow">Verwaltung</div>
+  <div class="eyebrow">@@t:admin.eyebrow@@</div>
   <h1>ADMIN</h1>
-  <div class="subtitle">
-    Übersicht über alle generierten Reports und Datenviewer-Aufrufe, sowie Audit-Log
-    für Logins und Uploads. Runden verwaltest du wie gewohnt unter
-    <a href="/sessions" style="color:var(--accent)">Runden</a>.
-  </div>
+  <div class="subtitle">@@h:admin.subtitle@@</div>
 
   {{VERSION_INFO}}
 
@@ -183,12 +179,12 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   <div class="filter-bar">
     <div class="field span2">
-      <label>SUCHE</label>
-      <input type="text" id="f-search" placeholder="Volltext durchsuchen…">
+      <label>@@t:admin.search@@</label>
+      <input type="text" id="f-search" placeholder="@@t:admin.search_ph@@">
     </div>
     <div class="field">
-      <label>TYP</label>
-      <select id="f-kind"><option value="">— alle —</option></select>
+      <label>@@t:admin.type@@</label>
+      <select id="f-kind"><option value="">@@t:admin.all@@</option></select>
     </div>
   </div>
 
@@ -196,7 +192,7 @@ footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--line);color:v
 
   <footer>
     <span>RACEDAT · FASTER WITH DATA</span>
-    <span><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></span>
+    <span><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></span>
     <span>{{NOW}}</span>
   </footer>
 </div>
@@ -215,12 +211,12 @@ const dKind = document.getElementById('f-kind');
     if (k) seen.add(k);
   });
   const labels = {
-    'report':'VERGLEICH (LEGACY)', 'analysis':'DATENVIEWER (LEGACY)',
-    'view_analysis':'DATENVIEWER',
+    'report':@@j:admin.kind.report@@, 'analysis':@@j:admin.pill.viewer_legacy@@,
+    'view_analysis':@@j:admin.pill.viewer@@,
     'view_coach':'AI COACH',
-    'view_compare':'VERGLEICH',
-    'login':'LOGIN ERFOLGREICH', 'login_fail':'LOGIN FEHLGESCHLAGEN',
-    'upload_session':'RUNDEN-UPLOAD', 'upload_adhoc':'AD-HOC UPLOAD'
+    'view_compare':@@j:admin.pill.compare@@,
+    'login':@@j:admin.kind.login@@, 'login_fail':@@j:admin.kind.login_fail@@,
+    'upload_session':@@j:admin.kind.upload_session@@, 'upload_adhoc':@@j:admin.kind.upload_adhoc@@
   };
   [...seen].sort().forEach(k => {
     const o = document.createElement('option');

@@ -4,6 +4,7 @@ import os
 import numpy as np
 
 from compare import theoretical_best, segment_track
+from texts import T
 
 from trackmap_helpers import (
     TILE_HELPERS_JS as _TILE_HELPERS_JS,
@@ -32,7 +33,7 @@ def _short(path: str, max_len: int = 38) -> str:
 # CSS uses single { } so we don't use .format() at all.
 
 _TEMPLATE = r"""<!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -280,11 +281,7 @@ _TEMPLATE = r"""<!DOCTYPE html>
     <div>
       <div class="eyebrow">Telemetry · Race-data forensics</div>
       <h1>WHERE THE<br>SECONDS GO</h1>
-      <p class="subtitle">
-        Distanz-synchronisierter Vergleich der jeweils schnellsten Runde aus
-        zwei Datenloggern. Rote Sektoren — A gewinnt dort Zeit, cyan-farbene
-        Sektoren — B gewinnt dort Zeit.
-      </p>
+      <p class="subtitle">@@t:cmp.subtitle@@</p>
     </div>
     <div class="meta-grid">
       <span class="k">VENUE</span><span class="v">{{VENUE}}</span>
@@ -304,20 +301,20 @@ _TEMPLATE = r"""<!DOCTYPE html>
     <div class="cell"><div class="k">Time B</div><div class="v b" id="ci-tb">—</div></div>
     <!-- v21.21 — Dynamische Cells für aktive Kanäle aus dem Multi-Channel-Chart -->
     <div class="ci-channels" id="ci-channels"></div>
-    <div class="hint" id="ci-hint">Hover über Map/Chart → Werte an der Cursor-Position · Klick: Marker fest · ESC: lösen</div>
+    <div class="hint" id="ci-hint">@@t:cmp.ci_hint@@</div>
   </div>
 
   <div class="section-title">
-    <h2>01 · STRECKE & ZEITGEWINN</h2>
+    <h2>@@t:cmp.s1@@</h2>
     <span class="num">N=500 SAMPLES</span>
   </div>
   <!-- v21.22 — Trackmap-Modus-Schalter: Farbkanal (zeitgewinn-codiert) vs Fahrlinie (zwei dünne Linien in A/B-Farben) -->
   <!-- v21.23 — MAPVIEW-Toggle: blendet Satelliten-Hintergrund (Esri World Imagery) ein/aus -->
   <!-- v21.25 — MAPVIEW jetzt single button (vorher zweiteiliger seg-switch) -->
   <div class="chart-toolbar" id="tm-toolbar">
-    <div class="seg-switch" role="tablist" aria-label="Trackmap-Modus">
-      <button type="button" class="seg-opt active" id="tm-mode-color" role="tab" aria-selected="true">FARBKANAL</button>
-      <button type="button" class="seg-opt" id="tm-mode-line" role="tab" aria-selected="false">FAHRLINIE</button>
+    <div class="seg-switch" role="tablist" aria-label="@@t:tm.mode@@">
+      <button type="button" class="seg-opt active" id="tm-mode-color" role="tab" aria-selected="true">@@t:tm.mode.color@@</button>
+      <button type="button" class="seg-opt" id="tm-mode-line" role="tab" aria-selected="false">@@t:tm.mode.line@@</button>
     </div>
     <button type="button" class="tm-bg-btn {{TM_BG_BTN_CLS}}" id="tm-bg-toggle" aria-pressed="false">
       <span class="tm-bg-dot"></span>MAPVIEW
@@ -325,9 +322,9 @@ _TEMPLATE = r"""<!DOCTYPE html>
   </div>
   <div class="map-wrap">
     <div class="legend" id="tm-legend">
-      <div class="legend-item"><span class="legend-swatch" style="background:var(--loss)"></span>A GEWINNT ZEIT</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--loss)"></span>@@t:cmp.a_gains_time@@</div>
       <div class="legend-item"><span class="legend-swatch" style="background:var(--neutral)"></span>NEUTRAL</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:var(--gain)"></span>B GEWINNT ZEIT</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--gain)"></span>@@t:cmp.b_gains_time@@</div>
     </div>
     <svg class="map-svg" id="track-map" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet"></svg>
     <!-- v21.23 — Esri-Attribution (nur sichtbar wenn Mapview aktiv) -->
@@ -336,20 +333,20 @@ _TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <div class="section-title">
-    <h2>02 · DELTA-T ÜBER DIE RUNDE</h2>
+    <h2>@@t:cmp.s2@@</h2>
     <span class="num">B − A (S)</span>
   </div>
   <div class="delta-wrap">
     <div class="legend">
-      <div class="legend-item">↑ HÖHER = A GEWINNT MEHR ZEIT</div>
-      <div class="legend-item">↓ NIEDRIGER = B GEWINNT MEHR ZEIT</div>
+      <div class="legend-item">@@t:cmp.higher_a@@</div>
+      <div class="legend-item">@@t:cmp.lower_b@@</div>
     </div>
     <svg class="chart-svg" id="delta-chart" viewBox="0 0 1200 520" preserveAspectRatio="none"></svg>
   </div>
 
   <div class="section-title">
-    <h2>03 · GESCHWINDIGKEITSPROFIL</h2>
-    <span class="num">KM/H · DISTANZ</span>
+    <h2>@@t:cmp.s3@@</h2>
+    <span class="num">@@t:cmp.s3_hint@@</span>
   </div>
   <div class="speed-wrap">
     <div class="legend">
@@ -363,13 +360,13 @@ _TEMPLATE = r"""<!DOCTYPE html>
        Linien-Stil: A = solid, B = gestrichelt. Jeder Trace bekommt eine
        eigene Y-Achse (gestackt links/rechts), Distanz teilen sich alle. -->
   <div class="section-title">
-    <h2>04 · KANÄLE</h2>
-    <span class="num">A=SOLID · B=DASHED · BEIDE RUNDEN</span>
+    <h2>@@t:cmp.s4@@</h2>
+    <span class="num">@@t:cmp.s4_hint@@</span>
   </div>
   <div class="chart-toolbar" id="ext-toolbar">
-    <button type="button" id="ext-pick-btn" class="chart-btn accent">+ KANÄLE WÄHLEN <span id="ext-pick-count"></span></button>
+    <button type="button" id="ext-pick-btn" class="chart-btn accent">@@t:ch.pick@@ <span id="ext-pick-count"></span></button>
     <div class="chart-legend" id="ext-legend"></div>
-    <span class="chart-hint">A = durchgängig · B = gestrichelt</span>
+    <span class="chart-hint">@@t:cmp.solid_dashed@@</span>
   </div>
   <div class="extras-wrap">
     <svg class="chart-svg" id="extras-chart" viewBox="0 0 1200 480" preserveAspectRatio="none"></svg>
@@ -379,11 +376,11 @@ _TEMPLATE = r"""<!DOCTYPE html>
   <div class="modal-back" id="ext-modal" hidden>
     <div class="modal" role="dialog" aria-labelledby="ext-modal-title">
       <div class="modal-head">
-        <h3 id="ext-modal-title">KANÄLE WÄHLEN</h3>
-        <button type="button" class="modal-close" id="ext-modal-close" aria-label="Schließen">×</button>
+        <h3 id="ext-modal-title">@@t:cmp.pick_channels@@</h3>
+        <button type="button" class="modal-close" id="ext-modal-close" aria-label="@@t:btn.close@@">×</button>
       </div>
       <div class="modal-toolbar">
-        <input type="text" id="ext-search" placeholder="Kanäle durchsuchen…">
+        <input type="text" id="ext-search" placeholder="@@t:ch.search_ph@@">
         <span class="modal-hint" id="ext-modal-hint"></span>
       </div>
       <div class="modal-body">
@@ -395,46 +392,39 @@ _TEMPLATE = r"""<!DOCTYPE html>
         <div class="ch-table-body" id="ext-table-body"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="chart-btn ghost" id="ext-clear">Alle aus</button>
-        <button type="button" class="chart-btn primary" id="ext-apply">Übernehmen</button>
+        <button type="button" class="chart-btn ghost" id="ext-clear">@@t:ch.all_off_lc@@</button>
+        <button type="button" class="chart-btn primary" id="ext-apply">@@t:btn.apply@@</button>
       </div>
     </div>
   </div>
 
   <div class="section-title">
-    <h2>05 · WO DIE ZEIT FLIESST</h2>
-    <span class="num">{{WIN_M}} M GLEITFENSTER</span>
+    <h2>@@t:cmp.s5@@</h2>
+    <span class="num">{{WIN_M}} @@t:cmp.window@@</span>
   </div>
   <div class="zones">
     <div class="zone-card loss">
       <div class="header-row">
-        <span class="tag">↑ GRÖSSTER ZEITGEWINN A</span>
+        <span class="tag">@@t:cmp.max_gain_a@@</span>
         <span class="mono" style="color:var(--ink-dim);font-size:11px">@ {{LOSS_DIST}} M</span>
       </div>
-      <div class="where">SEKTOR · A SCHNELLER</div>
-      <div class="desc">
-        Auf einem {{WIN_M}} m Fenster bei ca. {{LOSS_DIST}} m Renndistanz
-        gewinnt Lap A rund
-        <strong style="color:var(--ink)">{{LOSS_MS}} ms</strong> auf Lap B.
-      </div>
+      <div class="where">@@t:cmp.a_faster@@</div>
+      <div class="desc">{{LOSS_DESC}}</div>
       <div class="stats">
-        <div class="stat"><div class="k">A GEWINNT</div><div class="v" style="color:var(--loss)">+{{LOSS_MS}} MS</div></div>
+        <div class="stat"><div class="k">@@t:cmp.a_gains@@</div><div class="v" style="color:var(--loss)">+{{LOSS_MS}} MS</div></div>
         <div class="stat"><div class="k">V A</div><div class="v">{{LOSS_VA}} KM/H</div></div>
         <div class="stat"><div class="k">V B</div><div class="v">{{LOSS_VB}} KM/H</div></div>
       </div>
     </div>
     <div class="zone-card gain">
       <div class="header-row">
-        <span class="tag">↓ GRÖSSTER ZEITGEWINN B</span>
+        <span class="tag">@@t:cmp.max_gain_b@@</span>
         <span class="mono" style="color:var(--ink-dim);font-size:11px">@ {{GAIN_DIST}} M</span>
       </div>
-      <div class="where">SEKTOR · B SCHNELLER</div>
-      <div class="desc">
-        Auf einem {{WIN_M}} m Fenster bei ca. {{GAIN_DIST}} m gewinnt Lap B
-        rund <strong style="color:var(--ink)">{{GAIN_MS}} ms</strong> auf Lap A.
-      </div>
+      <div class="where">@@t:cmp.b_faster@@</div>
+      <div class="desc">{{GAIN_DESC}}</div>
       <div class="stats">
-        <div class="stat"><div class="k">B GEWINNT</div><div class="v" style="color:var(--gain)">−{{GAIN_MS}} MS</div></div>
+        <div class="stat"><div class="k">@@t:cmp.b_gains@@</div><div class="v" style="color:var(--gain)">−{{GAIN_MS}} MS</div></div>
         <div class="stat"><div class="k">V A</div><div class="v">{{GAIN_VA}} KM/H</div></div>
         <div class="stat"><div class="k">V B</div><div class="v">{{GAIN_VB}} KM/H</div></div>
       </div>
@@ -474,13 +464,13 @@ if (DATA === null){
     ph.className = 'empty-placeholder';
     ph.innerHTML = '<div class="ep-icon">∅</div>'
                  + '<div>' + label + '</div>'
-                 + '<div class="ep-hint">→ KLICK „RUNDE WÄHLEN“ OBEN</div>';
+                 + '<div class="ep-hint">' + @@j:cmp.click_pick_hint@@ + '</div>';
     el.parentNode.replaceChild(ph, el);
   };
-  swap('track-map',    'BITTE ZWEI RUNDEN SELEKTIEREN');
-  swap('delta-chart',  'KEIN VERGLEICH MÖGLICH');
-  swap('speed-chart',  'KEIN VERGLEICH MÖGLICH');
-  swap('extras-chart', 'KEIN VERGLEICH MÖGLICH');
+  swap('track-map',    @@j:cmp.empty.select_two@@);
+  swap('delta-chart',  @@j:cmp.empty.no_compare@@);
+  swap('speed-chart',  @@j:cmp.empty.no_compare@@);
+  swap('extras-chart', @@j:cmp.empty.no_compare@@);
 
   // Stop here — the rest of the script touches DATA.* and would crash.
   // (Browser logs "Uncaught EmptyMode" once. Harmless.)
@@ -566,7 +556,7 @@ function updateInfoBox(idx){
     renderChannelCells(-1);
 
     if (ciHint) ciHint.textContent =
-      'RUNDE GESAMT · Δ-T = FINAL · Ø-SPEEDS · Hover für Cursor-Werte';
+      @@j:cmp.ci_mean_hint@@;
     return;
   }
 
@@ -596,8 +586,8 @@ function updateInfoBox(idx){
 
   if (ciHint){
     ciHint.textContent = (stickyIdx >= 0)
-      ? 'MARKER FEST · ESC oder erneut klicken → lösen'
-      : 'CURSOR-POSITION · Klick: Marker fest setzen';
+      ? @@j:ci.sticky@@
+      : @@j:ci.cursor@@;
   }
 }
 
@@ -984,12 +974,12 @@ const deltaChart = (function(){
     <line x1="${M.left}" y1="${M.top}" x2="${M.left}" y2="${M.top+h}" stroke="#888" stroke-width="1.5"/>
     <text x="${M.left+4}" y="${M.top+12}" class="chart-label" fill="#888">START</text>
     <line x1="${x_finish}" y1="${M.top}" x2="${x_finish}" y2="${M.top+h}" stroke="#888" stroke-width="1.5"/>
-    <text x="${x_finish-4}" y="${M.top+12}" class="chart-label" text-anchor="end" fill="#888">ZIEL</text>
+    <text x="${x_finish-4}" y="${M.top+12}" class="chart-label" text-anchor="end" fill="#888">${@@j:cmp.finish@@}</text>
     <path d="${path}" fill="none" stroke="#f5f5f0" stroke-width="2" stroke-linejoin="round"/>
     <line x1="${x_loss}" y1="${M.top}" x2="${x_loss}" y2="${M.top+h}" stroke="#00d4ff" stroke-width="1" stroke-dasharray="2,4" opacity="0.6"/>
-    <text x="${x_loss}" y="${M.top-6}" class="chart-label" text-anchor="middle" fill="#00d4ff">A GEWINNT</text>
+    <text x="${x_loss}" y="${M.top-6}" class="chart-label" text-anchor="middle" fill="#00d4ff">${@@j:cmp.a_gains@@}</text>
     <line x1="${x_gain}" y1="${M.top}" x2="${x_gain}" y2="${M.top+h}" stroke="#ff3d00" stroke-width="1" stroke-dasharray="2,4" opacity="0.6"/>
-    <text x="${x_gain}" y="${M.top-6}" class="chart-label" text-anchor="middle" fill="#ff3d00">B GEWINNT</text>
+    <text x="${x_gain}" y="${M.top-6}" class="chart-label" text-anchor="middle" fill="#ff3d00">${@@j:cmp.b_gains@@}</text>
     <text x="${M.left-44}" y="${M.top+12}" class="chart-label" transform="rotate(-90 ${M.left-44},${M.top+12})">DELTA-T (S) →</text>
     <g id="delta-cursor"></g>
   `;
@@ -1224,7 +1214,7 @@ const extrasChart = (function(){
     if (state.active.length === 0){
       svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle"
         class="chart-tick" style="font-size:14px;letter-spacing:.1em">
-        KEINE KANÄLE GEWÄHLT — KLICK „KANÄLE WÄHLEN“ ZUM HINZUFÜGEN
+        ${@@j:cmp.no_channels_chart@@}
       </text>`;
       renderLegend();
       return;
@@ -1388,10 +1378,10 @@ const extrasChart = (function(){
     const filtered = sorted.filter(n => !q || n.toLowerCase().includes(q));
 
     if (hint) hint.textContent =
-      `${names.length} Kanäle · ${state.active.length} aktiv`;
+      @@j:cmp.channels_active@@.replace('{n}', names.length).replace('{a}', state.active.length);
 
     if (filtered.length === 0){
-      tbody.innerHTML = '<div class="ch-empty">KEINE TREFFER</div>';
+      tbody.innerHTML = '<div class="ch-empty">' + @@j:ch.no_match@@ + '</div>';
       return;
     }
     tbody.innerHTML = filtered.map(name => {
@@ -1436,7 +1426,7 @@ const extrasChart = (function(){
     if (hint){
       const total = (A_EX.length + B_EX.length);
       const names = new Set([...A_EX.map(e=>e.name||e.id), ...B_EX.map(e=>e.name||e.id)]);
-      hint.textContent = `${names.size} Kanäle · ${state.active.length} aktiv`;
+      hint.textContent = @@j:cmp.channels_active@@.replace('{n}', names.size).replace('{a}', state.active.length);
     }
   });
   if (btnClear)   btnClear.addEventListener('click', () => {
@@ -1487,7 +1477,7 @@ const extrasChart = (function(){
   // Pick-Button ggf. ausblenden wenn keine Extras vorhanden sind
   if (A_EX.length === 0 && B_EX.length === 0){
     if (pickBtn) pickBtn.disabled = true;
-    if (pickBtn) pickBtn.textContent = 'KEINE ZUSATZ-KANÄLE';
+    if (pickBtn) pickBtn.textContent = @@j:cmp.no_extra_channels@@;
   }
 
   // v21.21 — Cursor-Info-Box braucht Zugriff auf die aktiven Channels +
@@ -1597,13 +1587,13 @@ def render_theo_block(theo) -> str:
     Bestzeit + Delta zur besten echten Runde."""
     if not theo:
         return ""
-    kinds = {"kurve": "KURVE", "gerade": "GERADE", "sektor": "SEKTOR"}
+    kinds = {"kurve": T("theo.kind.corner"), "gerade": T("theo.kind.straight"), "sektor": T("theo.kind.sector")}
     rows = []
     for sec in theo["sectors"]:
         a_cls = ' class="theo-best theo-a"' if sec["best"] == "a" else ""
         b_cls = ' class="theo-best theo-b"' if sec["best"] == "b" else ""
         label = sec.get("label") or f'S{sec["sector"]}'
-        kind = kinds.get(sec.get("kind") or "sektor", "SEKTOR")
+        kind = kinds.get(sec.get("kind") or "sektor", T("theo.kind.sector"))
         kind_cls = "theo-kind-k" if sec.get("kind") == "kurve" else "theo-kind-g"
         rows.append(
             f'<tr>'
@@ -1618,14 +1608,14 @@ def render_theo_block(theo) -> str:
     n_k = sum(1 for s in theo["sectors"] if s.get("kind") == "kurve")
     n_g = sum(1 for s in theo["sectors"] if s.get("kind") == "gerade")
     if n_k or n_g:
-        header_num = f"{n_k} KURVEN · {n_g} GERADEN"
+        header_num = T("theo.n_corners_straights", k=n_k, g=n_g)
     else:
-        header_num = f'{theo["n_sectors"]} SEKTOREN'
+        header_num = T("theo.n_sectors", n=theo["n_sectors"])
     best_name = "A" if theo["best_lap"] == "a" else "B"
     vs = theo["vs_best_s"]
     vs_html = (f'−{abs(vs):.3f} s vs. Lap {best_name}'
                if vs < -0.0005 else
-               f'Lap {best_name} ist bereits die theoretische Bestzeit')
+               T("theo.already_best", lap=best_name))
     return f"""
   <div class="section-title">
     <h2>06 · THEORETICAL BEST</h2>
@@ -1634,13 +1624,13 @@ def render_theo_block(theo) -> str:
   <div class="theo-card">
     <div class="theo-table-wrap">
     <table class="theo-table">
-      <thead><tr><th></th><th></th><th>ABSCHNITT</th><th class="theo-h-a">LAP A</th>
+      <thead><tr><th></th><th></th><th>@@t:theo.section@@</th><th class="theo-h-a">LAP A</th>
         <th class="theo-h-b">LAP B</th></tr></thead>
       <tbody>{"".join(rows)}</tbody>
     </table>
     </div>
     <div class="theo-result">
-      <div class="theo-result-label">KOMBINIERTE BESTZEIT</div>
+      <div class="theo-result-label">@@t:theo.combined@@</div>
       <div class="theo-result-time">{_fmt_lap(theo["theoretical_s"])}</div>
       <div class="theo-result-delta">{vs_html}</div>
     </div>
@@ -1772,6 +1762,12 @@ def build_html_report(
         "{{DELTA}}": f"{abs(delta_total):.2f}",
         "{{DELTA_SIGN}}": delta_sign,
         "{{WIN_M}}": f"{int(round(aligned['window_distance_m']))}",
+        "{{LOSS_DESC}}": T("cmp.loss_desc", win=int(round(aligned['window_distance_m'])),
+                           dist=int(round(zones['max_loss']['distance_m'])),
+                           ms=int(round(zones['max_loss']['value_s'] * 1000))),
+        "{{GAIN_DESC}}": T("cmp.gain_desc", win=int(round(aligned['window_distance_m'])),
+                           dist=int(round(zones['max_gain']['distance_m'])),
+                           ms=int(round(abs(zones['max_gain']['value_s']) * 1000))),
         "{{LOSS_DIST}}": f"{int(round(zones['max_loss']['distance_m']))}",
         "{{THEO_BLOCK}}": _theo_block_html,
         "{{GAIN_DIST}}": f"{int(round(zones['max_gain']['distance_m']))}",
@@ -1972,13 +1968,13 @@ def build_compare_empty_html(
         b_fields = {"time":"—:—.—","track":"—","lap_no":"—","bike":"—","driver":"—","local":False}
     # Placeholder values for the meta-grid / hero — kept readable but dim.
     replacements = {
-        "{{TITLE}}": "Racedat — Vergleich",
+        "{{TITLE}}": "Racedat — @@t:cmp.title@@",
         "{{VENUE_LABEL}}": "—",
         "{{VENUE}}": "—",
         "{{A_FILE}}": "—",
         "{{B_FILE}}": "—",
-        "{{A_FILE_FULL}}": "noch nicht gewählt",
-        "{{B_FILE_FULL}}": "noch nicht gewählt",
+        "{{A_FILE_FULL}}": "@@t:cmp.not_chosen@@",
+        "{{B_FILE_FULL}}": "@@t:cmp.not_chosen@@",
         "{{A_FORMAT}}": "—",
         "{{B_FORMAT}}": "—",
         "{{A_TIME}}": a_fields.get("time", "—:—.—"),
@@ -2060,22 +2056,22 @@ def _build_compare_toolbar(
             btn = (
                 f'<button type="button" class="cmp-tb-pick cmp-tb-pick-{letter}" '
                 f'        data-slot="{letter}">'
-                f'+ RUNDE {letter.upper()} WÄHLEN</button>'
+                f'{T("cmp.pick_slot", slot=letter.upper())}</button>'
             )
         else:
             btn = (
                 f'<button type="button" class="cmp-tb-change" '
-                f'        data-slot="{letter}">↻ ANDERE RUNDE LADEN</button>'
+                f'        data-slot="{letter}">@@t:lp.load_other@@</button>'
             )
         # Cross-links only for library laps (numeric id)
         is_numeric = lap_id.isdigit() if isinstance(lap_id, str) else False
         cross = ""
         if is_numeric:
             cross = (
-                f'<a href="/analyze?lap_id={lap_id}" class="cmp-tb-cross">→ DATENVIEWER</a>'
+                f'<a href="/analyze?lap_id={lap_id}" class="cmp-tb-cross">@@t:sessions.to_viewer_arrow@@</a>'
                 f'<a href="/coach?lap_id={lap_id}" class="cmp-tb-cross">→ AI COACH</a>'
             )
-        local_badge = '<span class="cmp-tb-local">LOKAL</span>' if local else ''
+        local_badge = '<span class="cmp-tb-local">@@t:cmp.local@@</span>' if local else ''
         head_html = (
             f'<div class="cmp-tb-head">{local_badge}</div>' if local else ''
         )
@@ -2084,10 +2080,10 @@ def _build_compare_toolbar(
             f'  {head_html}'
             f'  <div class="cmp-tb-time mono">{time_str}</div>'
             f'  <div class="cmp-tb-meta">'
-            f'    <div class="cmp-tb-row"><span class="k">STRECKE</span><span class="v">{track}</span></div>'
+            f'    <div class="cmp-tb-row"><span class="k">@@t:upload.track@@</span><span class="v">{track}</span></div>'
             f'    <div class="cmp-tb-row"><span class="k">LAP</span><span class="v">{lap_no}</span></div>'
             f'    <div class="cmp-tb-row"><span class="k">BIKE</span><span class="v">{bike}</span></div>'
-            f'    <div class="cmp-tb-row"><span class="k">FAHRER</span><span class="v">{driver}</span></div>'
+            f'    <div class="cmp-tb-row"><span class="k">@@t:upload.driver@@</span><span class="v">{driver}</span></div>'
             f'  </div>'
             f'  <div class="cmp-tb-actions">'
             f'    {btn}'
@@ -2179,37 +2175,37 @@ _COMPARE_PICKER_MODAL = r"""
 <div class="lp-modal" id="lp-modal" hidden>
   <div class="lp-modal-box">
     <div class="lp-modal-head">
-      <h3 id="lp-modal-title">RUNDE WÄHLEN</h3>
-      <button type="button" class="lp-close" id="lp-modal-close" aria-label="Schließen">×</button>
+      <h3 id="lp-modal-title">@@t:lp.choose_lap@@</h3>
+      <button type="button" class="lp-close" id="lp-modal-close" aria-label="@@t:btn.close@@">×</button>
     </div>
     <div class="lp-tabs">
-      <button type="button" class="lp-tab active" data-lp-tab="library">AUS BIBLIOTHEK</button>
-      <button type="button" class="lp-tab" data-lp-tab="upload">LOKALE DATEI</button>
+      <button type="button" class="lp-tab active" data-lp-tab="library">@@t:lp.tab.library@@</button>
+      <button type="button" class="lp-tab" data-lp-tab="upload">@@t:lp.tab.upload@@</button>
     </div>
     <div class="lp-panel" id="lp-panel-library">
       <div class="lp-prefilter" id="lp-prefilter" hidden>
-        <span class="lp-pf-label">VORFILTER STRECKE:</span>
+        <span class="lp-pf-label">@@t:lp.prefilter@@</span>
         <span class="lp-pf-value" id="lp-pf-track"></span>
-        <button type="button" class="lp-pf-clear" id="lp-pf-clear">× ENTFERNEN</button>
+        <button type="button" class="lp-pf-clear" id="lp-pf-clear">@@t:lp.prefilter_clear@@</button>
       </div>
       <div class="lp-filter">
-        <div class="lp-field lp-span2"><label>SUCHE</label>
-          <input type="text" id="lp-f-search" placeholder="Fahrer, Bike, Strecke, Notizen, Datei…"></div>
-        <div class="lp-field"><label>FAHRER</label>
-          <select id="lp-f-driver"><option value="">— alle —</option></select></div>
+        <div class="lp-field lp-span2"><label>@@t:admin.search@@</label>
+          <input type="text" id="lp-f-search" placeholder="@@t:lp.search_ph@@"></div>
+        <div class="lp-field"><label>@@t:upload.driver@@</label>
+          <select id="lp-f-driver"><option value="">@@t:admin.all@@</option></select></div>
         <div class="lp-field"><label>BIKE</label>
-          <select id="lp-f-bike"><option value="">— alle —</option></select></div>
-        <div class="lp-field"><label>STRECKE</label>
-          <select id="lp-f-track"><option value="">— alle —</option></select></div>
-        <div class="lp-field"><label>MAX RUNDENZEIT</label>
-          <input type="text" id="lp-f-max" placeholder="z.B. 1:55.0" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?"></div>
+          <select id="lp-f-bike"><option value="">@@t:admin.all@@</option></select></div>
+        <div class="lp-field"><label>@@t:upload.track@@</label>
+          <select id="lp-f-track"><option value="">@@t:admin.all@@</option></select></div>
+        <div class="lp-field"><label>@@t:lp.max_time@@</label>
+          <input type="text" id="lp-f-max" placeholder="@@t:lp.max_time_ph@@" pattern="[0-9]+:[0-5][0-9](\.[0-9]+)?"></div>
       </div>
       <div class="lp-results" id="lp-results">
-        <div class="lp-empty">LADE…</div>
+        <div class="lp-empty">@@t:lp.loading@@</div>
       </div>
       <div class="lp-foot">
-        <span id="lp-count">0 RUNDEN</span>
-        <span>KLICK ZUM LADEN</span>
+        <span id="lp-count">@@t:lp.count_zero@@</span>
+        <span>@@t:lp.click_to_load@@</span>
       </div>
     </div>
     <div class="lp-panel" id="lp-panel-upload" hidden>
@@ -2219,7 +2215,7 @@ _COMPARE_PICKER_MODAL = r"""
         <input type="hidden" name="other_lap_id" id="lp-upload-other" value="">
         <div class="lp-upload-drop">
           <div class="lp-upload-icon">⇪</div>
-          <div class="lp-upload-title">DATEI FÜR SLOT <span id="lp-upload-slot-label">A</span> WÄHLEN</div>
+          <div class="lp-upload-title">@@t:cmp.file_for_slot_pre@@ <span id="lp-upload-slot-label">A</span> @@t:cmp.file_for_slot_post@@</div>
           <div class="lp-upload-hint">.ses · .ld · .xrk/.xrz · .csv · .dat (I2M) · .zip (2D) — max 50 MB</div>
           <input type="file" name="file" id="lp-file-input" required
                  accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
@@ -2230,7 +2226,7 @@ _COMPARE_PICKER_MODAL = r"""
         <div class="lp-upload-options">
           <div class="lp-lapchoice-status" id="lp-lapchoice-status" hidden></div>
           <div class="lp-lapchoice" id="lp-lapchoice" hidden>
-            <div class="k">RUNDE WÄHLEN</div>
+            <div class="k">@@t:lp.choose_lap@@</div>
             <div class="lp-lapchoice-list" id="lp-lapchoice-list"></div>
           </div>
         </div>
@@ -2431,7 +2427,7 @@ _COMPARE_PICKER_MODAL = r"""
   }
   function openModal(slot){
     currentSlot = slot;
-    title.textContent = (slot === 'a') ? 'RUNDE A WÄHLEN' : 'RUNDE B WÄHLEN';
+    title.textContent = @@j:cmp.pick_slot_title@@.replace('{slot}', slot.toUpperCase());
     // v21.3 — propagate slot to the modal-box so its CSS variables pick the
     // right accent colour (A=cyan, B=rot).
     const box = modal.querySelector('.lp-modal-box');
@@ -2614,13 +2610,13 @@ _COMPARE_PICKER_MODAL = r"""
     if (bk) params.set('bike', bk);
     if (tr) params.set('track', tr);
     if (mx !== null) params.set('max', mx);
-    box.innerHTML = '<div class="lp-empty">LADE…</div>';
+    box.innerHTML = '<div class="lp-empty">' + @@j:lp.loading@@ + '</div>';
     try {
       const r = await fetch('/api/laps?' + params.toString());
       const laps = await r.json();
-      cnt.textContent = laps.length + ' RUNDE' + (laps.length === 1 ? '' : 'N');
+      cnt.textContent = (laps.length === 1 ? @@j:lp.count_one@@ : @@j:lp.count@@).replace('{n}', laps.length);
       if (!laps.length){
-        box.innerHTML = '<div class="lp-empty">KEINE PASSENDEN RUNDEN GEFUNDEN.</div>';
+        box.innerHTML = '<div class="lp-empty">' + @@j:lp.none_found@@ + '</div>';
         return;
       }
       let html = '';
@@ -2631,7 +2627,7 @@ _COMPARE_PICKER_MODAL = r"""
         const ex = +(lp.extras_count || 0);
         if (ex === 0) return '';
         const assigned = new Set(lp.assigned_role_ids || []);
-        const parts = ['<span class="lp-ch-dots" aria-label="Standardkanal-Zuordnung">'];
+        const parts = ['<span class="lp-ch-dots" aria-label="@@t:sessions.channel_dots@@">'];
         for (const role of (rolesRegistry || [])){
           const on = assigned.has(role.id);
           parts.push(
@@ -2645,9 +2641,9 @@ _COMPARE_PICKER_MODAL = r"""
       laps.forEach(lp => {
         html += `<div class="lp-row" data-lap-id="${lp.lap_id}">
           <div class="lp-time">${fmtSec(lp.duration_s)}</div>
-          <div class="lp-meta"><div class="k">STRECKE · DATUM</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.track_date@@</div>
             <div class="v ${lp.track ? '' : 'dim'}">${escHtml(lp.track || '—')}${lp.session_date ? ' · ' + escHtml(lp.session_date) : ''}</div></div>
-          <div class="lp-meta"><div class="k">BIKE · FAHRER</div>
+          <div class="lp-meta"><div class="k">@@t:lp.k.bike_driver@@</div>
             <div class="v ${lp.bike ? '' : 'dim'}">${escHtml(lp.bike || '—')} · ${escHtml(lp.driver || '—')}</div></div>
           <div class="lp-meta"><div class="k">SESSION</div>
             <div class="v" style="font-size:12px;color:#a0a0a0;font-family:JetBrains Mono">${escHtml(lp.original_filename || '')}</div>
@@ -2675,7 +2671,7 @@ _COMPARE_PICKER_MODAL = r"""
         });
       });
     } catch (e){
-      box.innerHTML = '<div class="lp-empty">FEHLER: ' + escHtml(e.message || e) + '</div>';
+      box.innerHTML = '<div class="lp-empty">' + @@j:lp.error@@ + ' ' + escHtml(e.message || e) + '</div>';
     }
   }
 
@@ -2725,7 +2721,7 @@ _COMPARE_PICKER_MODAL = r"""
     resetLapChoice();
     if (!choiceStat) return;
     choiceStat.hidden = false;
-    choiceStat.textContent = 'DATEI WIRD GEPARST …';
+    choiceStat.textContent = @@j:lp.parsing@@;
     if (submitBtn) submitBtn.disabled = true;
     try {
       const fd = new FormData();
@@ -2740,7 +2736,7 @@ _COMPARE_PICKER_MODAL = r"""
       choiceStat.hidden = true;
       if (submitBtn) submitBtn.disabled = false;
     } catch (e){
-      choiceStat.textContent = 'FEHLER: ' + (e.message || e);
+      choiceStat.textContent = @@j:lp.error@@ + ' ' + (e.message || e);
       if (submitBtn) submitBtn.disabled = false; // Fallback: Direkt-Upload (auto)
     }
   }
@@ -2750,7 +2746,7 @@ _COMPARE_PICKER_MODAL = r"""
     const fastest = laps[0];
     let html = `<div class="lp-lc-row selected" data-lap="auto">
       <span class="lp-lc-time">AUTO</span>
-      <span class="lp-lc-sub">SCHNELLSTE · ${fastest.duration_fmt}</span>
+      <span class="lp-lc-sub">${@@j:lp.fastest@@} · ${fastest.duration_fmt}</span>
       <span class="lp-lc-badge">✓</span>
     </div>`;
     laps.forEach(lp => {

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Login · Racedat</title>
+<title>@@t:login.title@@ · Racedat</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -70,32 +70,29 @@ footer{margin-top:48px;color:var(--ink-faint);font-family:'JetBrains Mono',monos
   {{ERROR_HTML}}
   {{INFO_HTML}}
 
-  <div class="eyebrow">Login</div>
-  <h1>ANMELDEN</h1>
-  <div class="subtitle">
-    Zum Hochladen und Verwalten von Sessions ist ein Account nötig.
-    Lesen, Vergleichen und Analysieren funktionieren auch ohne Login.
-  </div>
+  <div class="eyebrow">@@t:login.eyebrow@@</div>
+  <h1>@@t:login.h1@@</h1>
+  <div class="subtitle">@@t:login.subtitle@@</div>
 
   <form method="POST" action="/login">
     <input type="hidden" name="next" value="{{NEXT_URL}}">
     <div class="field">
-      <label>E-Mail</label>
+      <label>@@t:field.email@@</label>
       <input type="email" name="email" required autofocus>
     </div>
     <div class="field">
-      <label>Passwort</label>
+      <label>@@t:field.password@@</label>
       <input type="password" name="password" required>
     </div>
-    <button type="submit" class="btn">ANMELDEN →</button>
+    <button type="submit" class="btn">@@t:login.submit@@</button>
   </form>
 
   <div class="note">
-    <strong>Noch keinen Account?</strong>
-    <a href="/register" style="color:var(--accent)">Jetzt registrieren →</a>
+    <strong>@@t:login.no_account@@</strong>
+    <a href="/register" style="color:var(--accent)">@@t:login.register_now@@</a>
   </div>
 
-  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">Impressum</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">Datenschutz</a></footer>
+  <footer>RACEDAT · FASTER WITH DATA<br><a href="/impressum" style="color:inherit;text-decoration:none">@@t:foot.imprint@@</a> · <a href="/datenschutz" style="color:inherit;text-decoration:none">@@t:foot.privacy@@</a></footer>
 </div>
 </body>
 </html>

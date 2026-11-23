@@ -29,6 +29,7 @@ from pathlib import Path
 
 import anyio
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 HERE = Path(__file__).resolve().parent
@@ -64,6 +65,7 @@ class _PartsFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 sys.meta_path.append(_PartsFinder())
 
 import debuglog  # noqa: E402
+import texts  # noqa: E402  Zweisprachigkeit (static/texts.json)
 import webserver  # noqa: E402
 import mobile  # noqa: E402  Handy-Ansicht unter /m
 
@@ -164,7 +166,10 @@ def _legal_version() -> str:
 
 
 def _run_handler(method: str, target: str, headers, body: bytes,
-                 client_ip: str, t_in: float) -> Response:
+                 client_ip: str, t_in: float, lang: str = "de") -> Response:
+    # Sprache dieser Anfrage (Worker-Thread); nach einem POST führt der
+    # Umschalter zurück auf die Seite, von der das Formular kam.
+    texts.set_lang(lang, target if method == "GET" else "/" + target.split("/")[1].split("?")[0])
     key = threading.get_ident()
     t0 = time.monotonic()
     with _ACTIVE_LOCK:
@@ -213,6 +218,12 @@ def _run_handler_inner(method: str, target: str, headers, body: bytes,
         payload = payload.replace(
             b'src="/static/legal_data.js"',
             b'src="/static/legal_data.js?v=' + _legal_version().encode() + b'"')
+    ctype = next((ln.split(":", 1)[1].strip().lower() for ln in lines[1:]
+                  if ln.lower().startswith("content-type:")), "")
+    if ctype.startswith("text/html"):
+        # Text-Marker (@@t:key@@ usw.) in der Sprache der Anfrage einsetzen.
+        # Gespeicherte Reports enthalten die Marker und bleiben so zweisprachig.
+        payload = texts.tr(payload.decode("utf-8", "replace")).encode("utf-8")
     resp = Response(content=payload, status_code=status)
     raw_headers = []
     for ln in lines[1:]:
@@ -324,6 +335,28 @@ async def block_crawlers(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def language(request: Request, call_next):
+    """Sprache der Anfrage: Cookie ir_lang, sonst Accept-Language, sonst Englisch."""
+    texts.set_lang(texts.detect(request.headers.get("cookie", ""),
+                                request.headers.get("accept-language", "")))
+    return await call_next(request)
+
+
+@app.get("/sprache/{code}")
+def set_language(code: str, request: Request, next: str = "/"):
+    """Umschalter DE | EN: Cookie ir_lang für die ganze Domain setzen, zurück zur Seite."""
+    target = next if next.startswith("/") and not next.startswith("//") and "\\" not in next else "/"
+    r = RedirectResponse(target, status_code=303)
+    if code in texts.LANGS:
+        host = (request.headers.get("host") or "").split(":")[0]
+        domain = (".".join(host.split(".")[-2:])
+                  if "." in host and not all(p.isdigit() for p in host.split(".")) else None)
+        r.set_cookie("ir_lang", code, max_age=365 * 86400, path="/", domain=domain,
+                     secure=True, samesite="lax")
+    return r
+
+
 @app.get("/robots.txt")
 def robots_txt():
     return Response(_ROBOTS_TXT, media_type="text/plain; charset=utf-8")
@@ -358,12 +391,12 @@ async def bridge(request: Request, path: str):
     t_in = time.monotonic()
     cl = request.headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > _MAX_BODY:
-        return Response("Upload zu groß (max. " + str(webserver.MAX_UPLOAD_BYTES // 1048576) + " MB).",
-                        status_code=413, media_type="text/plain")
+        return Response(texts.T("err.upload_too_large", mb=webserver.MAX_UPLOAD_BYTES // 1048576),
+                        status_code=413, media_type="text/plain; charset=utf-8")
     body = await request.body()
     if len(body) > _MAX_BODY:
-        return Response("Upload zu groß (max. " + str(webserver.MAX_UPLOAD_BYTES // 1048576) + " MB).",
-                        status_code=413, media_type="text/plain")
+        return Response(texts.T("err.upload_too_large", mb=webserver.MAX_UPLOAD_BYTES // 1048576),
+                        status_code=413, media_type="text/plain; charset=utf-8")
     if path == "":
         # Startseite: Handys landen in der Handy-Ansicht (außer sie haben
         # dort "Desktop-Version" gewählt)
@@ -377,4 +410,4 @@ async def bridge(request: Request, path: str):
     client_ip = request.client.host if request.client else ""
     return await anyio.to_thread.run_sync(
         _run_handler, request.method, target, request.headers.raw, body,
-        client_ip, t_in, limiter=_LIMITER)
+        client_ip, t_in, texts.lang(), limiter=_LIMITER)

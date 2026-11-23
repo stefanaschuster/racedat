@@ -56,7 +56,7 @@ sys.path.insert(0, str(HERE))
 
 # Bumped on every release; surfaced ONLY on the /admin page so you can verify
 # from the browser which build is actually loaded into the running process.
-VERSION = "v23.21"
+VERSION = "v23.22"
 PROCESS_START_UTC = datetime.now(timezone.utc)
 
 def version_info() -> dict:
@@ -138,6 +138,8 @@ from coach import (
 from db import DB, EmailNotVerifiedError
 import debuglog
 import mailer
+from texts import T, tr, lang_switch
+import texts
 
 
 # ---------- Configuration ---------------------------------------------------
@@ -169,7 +171,7 @@ def build_user_nav_snippet(user) -> str:
     """Return the small HTML snippet that goes at the end of the nav links
     showing either '+ LOGIN' (no user) or '<email>  ABMELDEN' (logged in)."""
     if not user:
-        return ('<a href="/login" style="color:#00d4ff">+ LOGIN</a>')
+        return (f'<a href="/login" style="color:#00d4ff">{T("nav.login")}</a>')
     email = html.escape(user["email"])
     admin_tag = (' <span style="color:#ff3d00;font-size:9px;'
                  'letter-spacing:.15em;margin-left:2px">(ADMIN)</span>'
@@ -180,7 +182,7 @@ def build_user_nav_snippet(user) -> str:
         f'<form method="POST" action="/logout" style="display:inline;margin-left:12px">'
         f'<button type="submit" style="background:none;border:none;color:#a0a0a0;'
         f'font-family:inherit;font-size:inherit;letter-spacing:inherit;'
-        f'text-transform:inherit;cursor:pointer;padding:0">ABMELDEN</button>'
+        f'text-transform:inherit;cursor:pointer;padding:0">{T("nav.logout")}</button>'
         f'</form>'
     )
 
@@ -278,13 +280,13 @@ def render_ip_cell(ip: str) -> str:
     ip_esc = html.escape(ip)
     if is_private_or_loopback_ip(ip):
         return (f'{ip_esc} <span style="color:var(--ink-faint);font-size:10px">'
-                f'(lokal)</span>')
+                f'{T("admin.ip.local")}</span>')
     if not is_valid_public_ip(ip):
         # Syntactically invalid — show as plain text, no link
         return ip_esc
     return (f'<a href="/admin/ip-lookup?ip={quote(ip, safe="")}" '
             f'class="ip-link" target="_blank" rel="noopener" '
-            f'title="Standort & ISP nachschlagen (ip-api.com)">{ip_esc}</a>')
+            f'title="{T("admin.ip.lookup_title")}">{ip_esc}</a>')
 
 
 # Single source of truth for the page header. Every page — static
@@ -319,6 +321,10 @@ HEADER_CSS = """
   .rd-header .links a .label{padding-bottom:2px;border-bottom:2px solid transparent}
   .rd-header .links a.active .label{border-bottom-color:var(--accent,#00d4ff)}
   .rd-header form{display:inline;margin:0}
+  .rd-header .lang{font-size:11px;letter-spacing:.1em;color:var(--ink-faint,#888);white-space:nowrap}
+  .rd-header .lang a{color:var(--ink-dim,#a0a0a0);text-decoration:none}
+  .rd-header .lang a:hover{color:var(--ink,#f5f5f0)}
+  .rd-header .lang b{color:var(--ink,#f5f5f0);font-weight:600}
   .rd-header button{background:none;border:none;color:inherit;font-family:inherit;font-size:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:0}
   /* v23.16 — Mobile: Brand über einer horizontal scrollenden Nav-Zeile.
      Kein Burger-Menü (kein JS, ein Tap weniger); die Zeile scrollt seitlich,
@@ -378,12 +384,12 @@ def build_header_html(user, current_path: str) -> str:
         return ' class="active"' if active else ''
 
     parts = [
-        f'<a href="/compare"{_cls(is_compare)}><span class="label">VERGLEICH</span></a>',
-        f'<a href="/analyze"{_cls(is_analyse)}><span class="label">DATENVIEWER</span></a>',
-        f'<a href="/coach"{_cls(is_coach)}><span class="label">AI COACH</span></a>',
-        f'<a href="/sessions"{_cls(is_runden)}><span class="label">RUNDEN</span></a>',
-        f'<a href="/records"{_cls(is_records)}><span class="label">BESTZEITEN</span></a>',
-        f'<a href="/profile"{_cls(is_profile)}><span class="label">PROFIL</span></a>',
+        f'<a href="/compare"{_cls(is_compare)}><span class="label">{T("nav.compare")}</span></a>',
+        f'<a href="/analyze"{_cls(is_analyse)}><span class="label">{T("nav.viewer")}</span></a>',
+        f'<a href="/coach"{_cls(is_coach)}><span class="label">{T("nav.coach")}</span></a>',
+        f'<a href="/sessions"{_cls(is_runden)}><span class="label">{T("nav.laps")}</span></a>',
+        f'<a href="/records"{_cls(is_records)}><span class="label">{T("nav.records")}</span></a>',
+        f'<a href="/profile"{_cls(is_profile)}><span class="label">{T("nav.profile")}</span></a>',
     ]
     if user and user.get("is_admin"):
         parts.append(
@@ -391,6 +397,8 @@ def build_header_html(user, current_path: str) -> str:
         )
     # User identity / login link
     parts.append(build_user_nav_snippet(user))
+    # Umschalter DE | EN (Cookie ir_lang)
+    parts.append(lang_switch())
 
     links_html = "\n      ".join(parts)
     return (
@@ -406,6 +414,18 @@ def build_header_html(user, current_path: str) -> str:
         '</div>'
     )
 
+
+
+def role_label(r: Dict[str, Any]) -> str:
+    """Anzeigename einer Kanal-Rolle in der Sprache der Anfrage. Die deutschen
+    Labels in parsers/channel_roles.py bleiben die Schlüssel für channel_map.txt."""
+    t = T(f"role.{r['id']}.label")
+    return r.get("label", r["id"]) if t.startswith("role.") else t
+
+
+def role_description(r: Dict[str, Any]) -> str:
+    t = T(f"role.{r['id']}.desc")
+    return r.get("description", "") if t.startswith("role.") else t
 
 
 def fmt_seconds(s: float) -> str:
@@ -427,7 +447,7 @@ def parse_lap_time_input(s: str) -> float:
     Accepts '95.3', '95,3', '1:35.3', '1:35,3'. Raises ValueError."""
     s = (s or "").strip().replace(",", ".")
     if not s:
-        raise ValueError("Leere Rundenzeit.")
+        raise ValueError(T("err.laptime_empty"))
     try:
         if ":" in s:
             mins_str, secs_str = s.split(":", 1)
@@ -441,9 +461,7 @@ def parse_lap_time_input(s: str) -> float:
             raise ValueError
         return val
     except ValueError:
-        raise ValueError(
-            f"Rundenzeit '{s}' ungültig — erwartet z.B. '1:35.3' oder '95.3'."
-        )
+        raise ValueError(T("err.laptime_invalid", s=s))
 
 
 def select_lap_by_time(laps: List[Dict[str, Any]], target_s: float,
@@ -454,17 +472,14 @@ def select_lap_by_time(laps: List[Dict[str, Any]], target_s: float,
     picking a completely different lap. Laps use detect_laps() dicts
     (key 'duration')."""
     if not laps:
-        raise ValueError("Keine Runden in der Datei erkannt.")
+        raise ValueError(T("err.no_laps_in_file"))
     best = min(laps, key=lambda lp: abs(lp["duration"] - target_s))
     if abs(best["duration"] - target_s) > tolerance_s:
         avail = ", ".join(
             fmt_seconds(lp["duration"])
             for lp in sorted(laps, key=lambda l: l["duration"])
         )
-        raise ValueError(
-            f"Keine Runde nahe {fmt_seconds(target_s)} gefunden "
-            f"(verfügbare Zeiten: {avail})"
-        )
+        raise ValueError(T("err.no_lap_near", t=fmt_seconds(target_s), avail=avail))
     return best
 
 
@@ -493,11 +508,8 @@ def render_best_laps_html(best_laps: List[Dict[str, Any]],
         return (
             '<div class="empty-state">'
             '  <div class="icon">∅</div>'
-            '  <div class="label">NOCH KEINE BESTZEITEN</div>'
-            '  <div class="hint">'
-            '    Sobald Runden mit einer Strecke hochgeladen sind, erscheint '
-            '    hier pro Strecke die schnellste Runde.'
-            '  </div>'
+            f'  <div class="label">{T("best.empty")}</div>'
+            f'  <div class="hint">{T("best.empty_hint")}</div>'
             '</div>'
         )
     medals = medals or {}
@@ -509,8 +521,7 @@ def render_best_laps_html(best_laps: List[Dict[str, Any]],
         medal_html = render_medal_html(medals.get(lap_id))
         rows.append(
             f'<a href="/analyze?lap_id={lap_id}&go=1" class="bl-row" '
-            f'   title="Datenviewer öffnen für die schnellste Runde auf '
-            f'{track_esc}">'
+            f'   title="{html.escape(T("best.open_title", track=b.get("track") or "—"))}">'
             f'  <span class="bl-medal">{medal_html}</span>'
             f'  <span class="bl-track">{track_esc}</span>'
             f'  <span class="bl-time mono">{dur}</span>'
@@ -526,7 +537,7 @@ def render_best_laps_html(best_laps: List[Dict[str, Any]],
 # statt Punkte" wie bei den v22.4-Channel-Icons.
 _MEDAL_SVG_GOLD = (
     '<svg viewBox="0 0 20 20" width="16" height="16" '
-    'class="medal medal-gold" aria-label="Gold (Top 1)" '
+    'class="medal medal-gold" aria-label="@@t:medal.gold@@" '
     'xmlns="http://www.w3.org/2000/svg">'
     # Trophy cup body
     '<path d="M5 3h10v3a5 5 0 0 1-10 0V3z" fill="#FFD700" '
@@ -540,7 +551,7 @@ _MEDAL_SVG_GOLD = (
 )
 _MEDAL_SVG_SILVER = (
     '<svg viewBox="0 0 20 20" width="16" height="16" '
-    'class="medal medal-silver" aria-label="Silber (Top 2)" '
+    'class="medal medal-silver" aria-label="@@t:medal.silver@@" '
     'xmlns="http://www.w3.org/2000/svg">'
     '<path d="M5 3h10v3a5 5 0 0 1-10 0V3z" fill="#C0C0C0" '
     'stroke="#7A7A7A" stroke-width="0.6"/>'
@@ -551,7 +562,7 @@ _MEDAL_SVG_SILVER = (
 )
 _MEDAL_SVG_BRONZE = (
     '<svg viewBox="0 0 20 20" width="16" height="16" '
-    'class="medal medal-bronze" aria-label="Bronze (Top 3)" '
+    'class="medal medal-bronze" aria-label="@@t:medal.bronze@@" '
     'xmlns="http://www.w3.org/2000/svg">'
     '<path d="M5 3h10v3a5 5 0 0 1-10 0V3z" fill="#CD7F32" '
     'stroke="#7A4A1F" stroke-width="0.6"/>'
@@ -570,7 +581,7 @@ def render_medal_html(rank: Optional[int]) -> str:
     /records page."""
     if rank is None:
         return ""
-    return _MEDAL_SVGS.get(int(rank), "")
+    return tr(_MEDAL_SVGS.get(int(rank), ""))
 
 
 def medal_map_from_top_n(top_n: List[Dict[str, Any]]) -> Dict[int, int]:
@@ -684,10 +695,8 @@ def _parse_multipart(handler) -> dict:
     total = int(cl_str)
     max_total = MAX_UPLOAD_BYTES + 1024 * 1024
     if total > max_total:
-        raise UploadTooLarge(
-            f"Total upload {total/1024/1024:.1f} MB > limit "
-            f"{max_total/1024/1024:.0f} MB."
-        )
+        raise UploadTooLarge(T("err.upload_total_too_large", mb=f"{total/1024/1024:.1f}",
+                                 limit=f"{max_total/1024/1024:.0f}"))
 
     body = handler.rfile.read(total)
     if len(body) != total:
@@ -721,10 +730,9 @@ def _parse_multipart(handler) -> dict:
 
         if filename is not None:
             if len(content) > MAX_UPLOAD_BYTES:
-                raise UploadTooLarge(
-                    f"File '{filename}' is {len(content)/1024/1024:.1f} MB — "
-                    f"limit is {MAX_UPLOAD_BYTES/1024/1024:.0f} MB."
-                )
+                raise UploadTooLarge(T("err.file_too_large", name=filename,
+                                       mb=f"{len(content)/1024/1024:.1f}",
+                                       limit=f"{MAX_UPLOAD_BYTES/1024/1024:.0f}"))
             if filename == "" and len(content) == 0:
                 pos = next_b + 2
                 continue
@@ -821,18 +829,13 @@ def save_profile_image(data: bytes, original_filename: str) -> str:
     Filename includes a fresh UUID even if the user uploads the same file
     twice — keeps the writers idempotent without any disk-side de-dup."""
     if not data:
-        raise ValueError("Leere Datei.")
+        raise ValueError(T("err.empty_file"))
     if len(data) > PROFILE_IMAGE_MAX_BYTES:
-        raise ValueError(
-            f"Bild zu groß ({len(data)/1024/1024:.1f} MB). "
-            f"Limit: {PROFILE_IMAGE_MAX_BYTES/1024/1024:.0f} MB."
-        )
+        raise ValueError(T("err.image_too_large", mb=f"{len(data)/1024/1024:.1f}",
+                           limit=f"{PROFILE_IMAGE_MAX_BYTES/1024/1024:.0f}"))
     ext = os.path.splitext(original_filename or "")[1].lower()
     if ext not in PROFILE_IMAGE_EXTS:
-        raise ValueError(
-            f"Format '{ext}' nicht unterstützt. "
-            f"Erlaubt: {', '.join(sorted(PROFILE_IMAGE_EXTS))}"
-        )
+        raise ValueError(T("err.image_format", ext=ext, allowed=", ".join(sorted(PROFILE_IMAGE_EXTS))))
     # .jpeg → .jpg (Stefan-Style: deutsche Disziplin auch im Dateinamen)
     if ext == ".jpeg":
         ext = ".jpg"
@@ -1119,10 +1122,10 @@ def resolve_slot_lap(form: dict, slot: str,
         try:
             lap_id = int(lap_id_str)
         except (TypeError, ValueError):
-            raise ValueError(f"Slot {slot.upper()}: ungültige Lap-ID")
+            raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.invalid_lap_id")))
         rec = AppState.db.get_lap(lap_id)
         if rec is None:
-            raise ValueError(f"Slot {slot.upper()}: Runde nicht in Bibliothek gefunden")
+            raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.lap_not_in_library")))
         lap_data = rec["lap_data"]
         lap_meta = {
             "lap_index": rec["lap_number"],
@@ -1152,13 +1155,11 @@ def resolve_slot_lap(form: dict, slot: str,
 
     if mode == "upload":
         if f"{slot}_file" not in form:
-            raise ValueError(f"Slot {slot.upper()}: keine Datei hochgeladen")
+            raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.no_file_uploaded")))
         fname, data = form[f"{slot}_file"]
         ext = os.path.splitext(fname)[1].lower()
         if ext not in ALLOWED_EXTS:
-            raise ValueError(
-                f"Slot {slot.upper()}: Endung '{ext}' nicht unterstützt"
-            )
+            raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.ext_unsupported", ext=ext)))
 
         # Persist the ad-hoc upload to disk under adhoc_uploads/<uuid>/<filename>.
         # Kept indefinitely (admin deletes manually). Logged as an event.
@@ -1187,22 +1188,20 @@ def resolve_slot_lap(form: dict, slot: str,
         track["source_file"] = safe_name
         laps = detect_laps(track)
         if not laps:
-            raise ValueError(
-                f"Slot {slot.upper()}: keine Runden in der Datei erkannt"
-            )
+            raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.no_laps_in_file_short")))
         lap_time_str = form.get(f"{slot}_lap_time", "")
         if lap_time_str and str(lap_time_str).strip():
             try:
                 target_s = parse_lap_time_input(str(lap_time_str))
                 lap_meta = select_lap_by_time(laps, target_s)
             except ValueError as e:
-                raise ValueError(f"Slot {slot.upper()}: {e}")
+                raise ValueError(T("err.slot", slot=slot.upper(), msg=e))
         else:
             lap_meta = fastest_lap(laps)
         lap_data = extract_lap_data(track, lap_meta)
         return track, lap_meta, lap_data
 
-    raise ValueError(f"Slot {slot.upper()}: kein Modus gesetzt")
+    raise ValueError(T("err.slot", slot=slot.upper(), msg=T("err.no_mode")))
 
 
 _ADHOC_SLOT_RE = re.compile(r"^ad-[0-9a-f]{8,40}$")
@@ -1228,7 +1227,7 @@ def stash_adhoc_upload(file_name: str, file_bytes: bytes,
     Token shape: "ad-<uuid_hex>"."""
     ext = os.path.splitext(file_name)[1].lower()
     if ext not in ALLOWED_EXTS:
-        raise ValueError(f"Endung '{ext}' nicht unterstützt")
+        raise ValueError(T("err.ext_unsupported", ext=ext))
 
     ad_uuid = uuid.uuid4().hex[:16]
     ad_dir = AppState.adhoc_dir / ("compare-" + ad_uuid)
@@ -1253,7 +1252,7 @@ def stash_adhoc_upload(file_name: str, file_bytes: bytes,
     track = parse_track(str(target_file))
     laps = detect_laps(track)
     if not laps:
-        raise ValueError("Keine Runden in der Datei erkannt")
+        raise ValueError(T("err.no_laps_in_file_short"))
     lap_list = sorted(
         ({"lap_number": lp["lap_index"], "duration_s": float(lp["duration"])}
          for lp in laps),
@@ -1264,7 +1263,7 @@ def stash_adhoc_upload(file_name: str, file_bytes: bytes,
 
 def _adhoc_dir_for_token(token: str) -> Path:
     if not is_adhoc_slot(token):
-        raise ValueError(f"Ungültiger Adhoc-Slot: {token}")
+        raise ValueError(T("err.adhoc_invalid", token=token))
     return AppState.adhoc_dir / ("compare-" + token[3:])
 
 
@@ -1272,11 +1271,11 @@ def _adhoc_original_file(ad_dir: Path) -> Path:
     """Locate the stashed original upload inside a token dir (the only
     file that isn't parsed.pkl)."""
     if not ad_dir.is_dir():
-        raise ValueError("Upload nicht mehr verfügbar — bitte erneut hochladen.")
+        raise ValueError(T("err.upload_gone"))
     for p in sorted(ad_dir.iterdir()):
         if p.is_file() and p.name != "parsed.pkl":
             return p
-    raise ValueError("Upload nicht mehr verfügbar — bitte erneut hochladen.")
+    raise ValueError(T("err.upload_gone"))
 
 
 def resolve_adhoc_lap_choice(token: str, lap_choice: str):
@@ -1289,7 +1288,7 @@ def resolve_adhoc_lap_choice(token: str, lap_choice: str):
     track["source_file"] = target_file.name
     laps = detect_laps(track)
     if not laps:
-        raise ValueError("Keine Runden in der Datei erkannt")
+        raise ValueError(T("err.no_laps_in_file_short"))
     choice = (lap_choice or "auto").strip().lower()
     if choice in ("", "auto"):
         lap_meta = fastest_lap(laps)
@@ -1297,12 +1296,10 @@ def resolve_adhoc_lap_choice(token: str, lap_choice: str):
         try:
             n = int(choice)
         except ValueError:
-            raise ValueError(f"Ungültige Rundenauswahl: {lap_choice!r}")
+            raise ValueError(T("err.lap_choice_invalid", choice=repr(lap_choice)))
         lap_meta = next((lp for lp in laps if lp["lap_index"] == n), None)
         if lap_meta is None:
-            raise ValueError(
-                "Gewählte Runde nicht mehr in der Datei gefunden — "
-                "bitte erneut hochladen.")
+            raise ValueError(T("err.lap_choice_gone"))
     lap_data = extract_lap_data(track, lap_meta)
     return track, lap_meta, lap_data
 
@@ -1334,12 +1331,12 @@ def finalize_adhoc_compare(token: str, lap_choice: str
 def load_adhoc_compare_upload(slot_token: str):
     """Reload a parsed ad-hoc upload by its token. Raises if missing/expired."""
     if not is_adhoc_slot(slot_token):
-        raise ValueError(f"Ungültiger Adhoc-Slot: {slot_token}")
+        raise ValueError(T("err.adhoc_invalid", token=slot_token))
     ad_uuid = slot_token[3:]  # strip 'ad-'
     ad_dir = AppState.adhoc_dir / ("compare-" + ad_uuid)
     parsed_path = ad_dir / "parsed.pkl"
     if not parsed_path.is_file():
-        raise ValueError("Lokale Datei nicht mehr verfügbar — bitte erneut hochladen.")
+        raise ValueError(T("err.local_file_gone"))
     with parsed_path.open("rb") as fh:
         d = pickle.load(fh)
     return d["track"], d["lap_meta"], d["lap_data"]
@@ -1374,10 +1371,10 @@ def resolve_lap_from_form(form: dict,
         try:
             lap_id = int(lap_id_str)
         except (TypeError, ValueError):
-            raise ValueError("Ungültige Lap-ID")
+            raise ValueError(T("err.invalid_lap_id_cap"))
         rec = AppState.db.get_lap(lap_id)
         if rec is None:
-            raise ValueError("Runde nicht in Bibliothek gefunden")
+            raise ValueError(T("err.lap_not_in_library_cap"))
         lap_data = rec["lap_data"]
         lap_meta = {
             "lap_index": rec["lap_number"],
@@ -1411,13 +1408,13 @@ def resolve_lap_from_form(form: dict,
             return resolve_adhoc_lap_choice(token,
                                             (form.get("lap") or "auto"))
         if "file" not in form:
-            raise ValueError("Keine Datei hochgeladen")
+            raise ValueError(T("err.no_file_uploaded_cap"))
         fname, data = form["file"]
         stash_token, _laps = stash_adhoc_upload(fname, data,
                                                 request_ctx=request_ctx)
         return resolve_adhoc_lap_choice(stash_token, "auto")
 
-    raise ValueError("Kein Modus gesetzt")
+    raise ValueError(T("err.no_mode_cap"))
 
 
 def process_analyze(form: dict,
@@ -1523,14 +1520,11 @@ def step1_upload_session(form: dict, user_id: Optional[int] = None) -> str:
     """Save file to originals_dir, parse laps, build a pending session.
     Returns pending_id used in step 2."""
     if "file" not in form:
-        raise ValueError("Bitte eine Datei auswählen.")
+        raise ValueError(T("err.pick_file"))
     fname, data = form["file"]
     ext = os.path.splitext(fname)[1].lower()
     if ext not in ALLOWED_EXTS:
-        raise ValueError(
-            f"Dateiendung '{ext}' nicht unterstützt. "
-            f"Erlaubt: {', '.join(sorted(ALLOWED_EXTS))}"
-        )
+        raise ValueError(T("err.file_ext", ext=ext, allowed=", ".join(sorted(ALLOWED_EXTS))))
 
     pending_id = str(uuid.uuid4())
     sess_dir = AppState.originals_dir / pending_id
@@ -1545,11 +1539,11 @@ def step1_upload_session(form: dict, user_id: Optional[int] = None) -> str:
     except Exception as e:
         # Clean up on parse failure
         shutil.rmtree(sess_dir, ignore_errors=True)
-        raise ValueError(f"Datei konnte nicht gelesen werden: {e}")
+        raise ValueError(T("err.file_unreadable", e=e))
 
     if not laps:
         shutil.rmtree(sess_dir, ignore_errors=True)
-        raise ValueError("In der Datei wurden keine Runden erkannt.")
+        raise ValueError(T("err.no_laps_found"))
 
     # Compute lap durations + numbers for the picker
     lap_summaries = [
@@ -1618,8 +1612,7 @@ def step2_save_session(pending_id: str, form: dict,
     with PENDING_LOCK:
         pending = PENDING_SESSIONS.pop(pending_id, None)
     if pending is None:
-        raise ValueError("Upload-Vorgang abgelaufen oder nicht gefunden. "
-                         "Bitte neu hochladen.")
+        raise ValueError(T("err.pending_gone"))
 
     selected_raw = form.get("lap")
     # Form may deliver str or list[str] — normalise to a single int
@@ -1629,11 +1622,11 @@ def step2_save_session(pending_id: str, form: dict,
         else:
             selected_raw = selected_raw[0]
     if not selected_raw:
-        raise ValueError("Bitte eine Runde auswählen.")
+        raise ValueError(T("err.pick_lap"))
     try:
         selected_num = int(selected_raw)
     except ValueError:
-        raise ValueError("Ungültige Lap-Nummer in der Auswahl.")
+        raise ValueError(T("err.lap_number_invalid"))
 
     # Allow user to override metadata at the save step
     driver = (form.get("driver") or pending["driver"]).strip()
@@ -1654,10 +1647,7 @@ def step2_save_session(pending_id: str, form: dict,
 
     if selected_num not in laps_by_num:
         valid_nums = sorted(laps_by_num.keys())
-        raise ValueError(
-            f"Ungültige Lap-Nummer: {selected_num}. "
-            f"Verfügbar: {', '.join(map(str, valid_nums))}"
-        )
+        raise ValueError(T("err.lap_number_unknown", n=selected_num, avail=", ".join(map(str, valid_nums))))
 
     effective_user_id = user_id if user_id is not None else pending.get("user_id")
     session_id = AppState.db.create_session(
@@ -2037,14 +2027,13 @@ class WebHandler(BaseHTTPRequestHandler):
         if unverified_email:
             error_html = (
                 '<div class="error-banner active">⚠  '
-                'Diese E-Mail-Adresse ist noch nicht bestätigt. '
-                'Bitte schau in dein Postfach — oder '
+                f'{T("login.unverified")} '
                 '<form method="POST" action="/register/resend" '
                 'style="display:inline">'
                 f'<input type="hidden" name="email" '
                 f'value="{html.escape(unverified_email)}">'
                 '<button type="submit" class="link-btn">'
-                'Mail erneut senden</button></form>.'
+                f'{T("login.resend")}</button></form>.'
                 '</div>'
             )
         elif error:
@@ -2053,9 +2042,7 @@ class WebHandler(BaseHTTPRequestHandler):
         else:
             error_html = ""
         info_html = (
-            '<div class="info-banner active">'
-            'Bestätigungsmail wurde erneut gesendet — bitte Postfach '
-            '(auch Spam) prüfen.</div>'
+            f'<div class="info-banner active">{T("login.resent")}</div>'
         ) if resent and not error_html else ""
         content = render_template(
             "login.html",
@@ -2070,7 +2057,7 @@ class WebHandler(BaseHTTPRequestHandler):
         try:
             form = parse_form(self)
         except Exception as e:
-            return self._redirect("/login?error=" + quote(f"Fehler: {e}"))
+            return self._redirect("/login?error=" + quote(T("err.generic", e=e)))
         email = (form.get("email") or "").strip().lower()
         password = form.get("password") or ""
         next_url = form.get("next") or "/sessions"
@@ -2100,7 +2087,7 @@ class WebHandler(BaseHTTPRequestHandler):
             debuglog.log("auth.login.fail", level="warn",
                          user=email, ip=ip, reason="bad_credentials")
             return self._redirect("/login?error=" + quote(
-                "E-Mail oder Passwort ungültig.")
+                T("login.bad_credentials"))
                 + "&next=" + quote(next_url))
         # Successful login — record event before setting cookie
         try:
@@ -2164,11 +2151,11 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": str(e)},
                                    status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         except Exception as e:
-            return self._send_json({"ok": False, "error": f"Upload-Fehler: {e}"},
+            return self._send_json({"ok": False, "error": T("err.upload", e=e)},
                                    status=HTTPStatus.BAD_REQUEST)
         if "file" not in form:
             return self._send_json({"ok": False,
-                                    "error": "Keine Datei hochgeladen"},
+                                    "error": T("err.no_file_uploaded_cap")},
                                    status=HTTPStatus.BAD_REQUEST)
         fname, fdata = form["file"]
         try:
@@ -2206,9 +2193,7 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._redirect("/sessions")
         if not AppState.registration_enabled:
             return self._send_text(
-                HTTPStatus.SERVICE_UNAVAILABLE,
-                "Registrierung ist derzeit nicht verfügbar. Bitte den "
-                "Admin kontaktieren.")
+                HTTPStatus.SERVICE_UNAVAILABLE, T("register.unavailable_contact"))
         error = qs.get("error", [""])[0]
         content = render_template(
             "register.html",
@@ -2229,18 +2214,18 @@ class WebHandler(BaseHTTPRequestHandler):
     def _handle_register(self):
         if not AppState.registration_enabled:
             return self._send_text(HTTPStatus.SERVICE_UNAVAILABLE,
-                                   "Registrierung ist derzeit nicht verfügbar.")
+                                   T("register.unavailable"))
         try:
             form = parse_form(self)
         except Exception as e:
-            return self._redirect("/register?error=" + quote(f"Fehler: {e}"))
+            return self._redirect("/register?error=" + quote(T("err.generic", e=e)))
         email = (form.get("email") or "").strip().lower()
         password = form.get("password") or ""
         password2 = form.get("password2") or ""
         ip = self._client_ip()
         if password != password2:
             return self._redirect("/register?error=" + quote(
-                "Passwörter stimmen nicht überein."))
+                T("register.pw_mismatch")))
         try:
             user_id, token = AppState.db.create_pending_user(
                 email=email, password=password)
@@ -2263,8 +2248,7 @@ class WebHandler(BaseHTTPRequestHandler):
             except Exception:
                 pass
             return self._redirect("/register?error=" + quote(
-                "Bestätigungsmail konnte nicht versendet werden. "
-                "Bitte später erneut versuchen oder den Admin kontaktieren."))
+                T("register.mail_failed")))
         try:
             AppState.db.add_event(kind="register", user_id=user_id,
                                   user_email=email, ip_address=ip)
@@ -2316,8 +2300,7 @@ class WebHandler(BaseHTTPRequestHandler):
         rec = AppState.db.get_user_by_verify_token(token) if token else None
         if not rec:
             return self._redirect("/login?error=" + quote(
-                "Bestätigungslink ungültig. Bitte neu registrieren oder "
-                "eine neue Mail anfordern."))
+                T("verify.invalid")))
         expires = rec.get("verify_token_expires")
         try:
             expired = expires is None or float(expires) < _time.time()
@@ -2347,12 +2330,9 @@ class WebHandler(BaseHTTPRequestHandler):
         if user and user.get("is_admin"):
             admin_card = (
                 '<a href="/admin" class="hub-card admin">'
-                '  <div class="hub-card-eyebrow">Admin</div>'
-                '  <div class="hub-card-title">VERWALTUNG</div>'
-                '  <div class="hub-card-desc">'
-                '    Übersicht aller gerenderten Reports und Analysen. '
-                '    Einträge öffnen oder bereinigen.'
-                '  </div>'
+                f'  <div class="hub-card-eyebrow">{T("landing.admin.eyebrow")}</div>'
+                f'  <div class="hub-card-title">{T("landing.admin.title")}</div>'
+                f'  <div class="hub-card-desc">{T("landing.admin.desc")}</div>'
                 '  <div class="hub-card-arrow">→</div>'
                 '</a>'
             )
@@ -2424,15 +2404,15 @@ class WebHandler(BaseHTTPRequestHandler):
         # Flash- und Fehler-Banner aus dem Query-String
         flash_html = ""
         if "saved" in qs:
-            flash_html = '<div class="flash">PROFIL GESPEICHERT</div>'
+            flash_html = f'<div class="flash">{T("profile.flash.saved")}</div>'
         elif "bike_added" in qs:
-            flash_html = '<div class="flash">MOTORRAD HINZUGEFÜGT</div>'
+            flash_html = f'<div class="flash">{T("profile.flash.bike_added")}</div>'
         elif "bike_updated" in qs:
-            flash_html = '<div class="flash">MOTORRAD GEÄNDERT</div>'
+            flash_html = f'<div class="flash">{T("profile.flash.bike_updated")}</div>'
         elif "bike_deleted" in qs:
-            flash_html = '<div class="flash">MOTORRAD GELÖSCHT</div>'
+            flash_html = f'<div class="flash">{T("profile.flash.bike_deleted")}</div>'
         elif "bike_set_current" in qs:
-            flash_html = '<div class="flash">AKTUELLES MOTORRAD AKTUALISIERT</div>'
+            flash_html = f'<div class="flash">{T("profile.flash.bike_current")}</div>'
         elif "error" in qs:
             flash_html = (f'<div class="flash error">⚠  '
                           f'{html.escape(qs["error"][0])}</div>')
@@ -2442,21 +2422,18 @@ class WebHandler(BaseHTTPRequestHandler):
         if profile.get("image_path"):
             driver_img_html = (
                 f'<img src="/profile/image/{html.escape(profile["image_path"])}" '
-                f'  alt="Fahrerfoto" class="profile-img">'
+                f'  alt="{T("profile.driver_photo")}" class="profile-img">'
             )
         else:
-            driver_img_html = '<div class="profile-img placeholder">F</div>'
+            driver_img_html = f'<div class="profile-img placeholder">{T("profile.photo_initial")}</div>'
 
         # Bike-Cards
         if not bikes:
             bikes_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">NOCH KEINE MOTORRÄDER</div>'
-                '  <div class="hint">'
-                '    Trage unten ein Motorrad ein. Das erste wird automatisch '
-                '    als "aktuell" markiert.'
-                '  </div>'
+                f'  <div class="label">{T("profile.no_bikes")}</div>'
+                f'  <div class="hint">{T("profile.no_bikes_hint")}</div>'
                 '</div>'
             )
         else:
@@ -2481,7 +2458,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 set_current_btn = ""
                 row_class = "bike-card"
                 if b.get("is_current"):
-                    current_badge = '<span class="current-badge">AKTUELL</span>'
+                    current_badge = f'<span class="current-badge">{T("profile.current")}</span>'
                     row_class += " is-current"
                 else:
                     set_current_btn = (
@@ -2489,7 +2466,7 @@ class WebHandler(BaseHTTPRequestHandler):
                         f'  action="/profile/bike/{bid}/set-current" '
                         f'  style="display:inline">'
                         f'  <button type="submit" class="btn small secondary">'
-                        f'    ALS AKTUELL MARKIEREN</button>'
+                        f'    {T("profile.set_current")}</button>'
                         f'</form>'
                     )
                 cards.append(
@@ -2507,17 +2484,17 @@ class WebHandler(BaseHTTPRequestHandler):
                     f'        <input type="file" name="image" '
                     f'          accept=".jpg,.jpeg,.png,.webp">'
                     f'        <button type="submit" class="btn small">'
-                    f'          SPEICHERN</button>'
+                    f'          {T("btn.save_caps")}</button>'
                     f'      </div>'
                     f'    </form>'
                     f'    <div class="bike-actions">'
                     f'      {set_current_btn}'
                     f'      <form method="POST" '
                     f'        action="/profile/bike/{bid}/delete" '
-                    f'        onsubmit="return confirm(\'Motorrad löschen?\')" '
+                    f'        onsubmit="return confirm({html.escape(texts.js("profile.bike_delete_confirm"))})" '
                     f'        style="display:inline">'
                     f'        <button type="submit" class="btn small danger">'
-                    f'          LÖSCHEN</button>'
+                    f'          {T("btn.delete_caps")}</button>'
                     f'      </form>'
                     f'    </div>'
                     f'  </div>'
@@ -2571,7 +2548,7 @@ class WebHandler(BaseHTTPRequestHandler):
         target = AppState.db.get_user(target_user_id)
         if not target:
             return self._send_text(HTTPStatus.NOT_FOUND,
-                                   "Profil nicht gefunden.")
+                                   T("profile.not_found"))
 
         viewer = self._current_user()
         # Der eingeloggte Owner sieht oben einen kleinen "Editieren"-Hint,
@@ -2593,7 +2570,7 @@ class WebHandler(BaseHTTPRequestHandler):
         if profile.get("image_path"):
             driver_img_html = (
                 f'<img src="/profile/image/{html.escape(profile["image_path"])}" '
-                f'  alt="Fahrerfoto" class="profile-img">'
+                f'  alt="{T("profile.driver_photo")}" class="profile-img">'
             )
         else:
             # Initial des Anzeige-Namens als Platzhalter — persönlicher als
@@ -2617,11 +2594,8 @@ class WebHandler(BaseHTTPRequestHandler):
             bikes_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">KEINE MOTORRÄDER HINTERLEGT</div>'
-                '  <div class="hint">'
-                f'    {html.escape(display_name)} hat noch keine Motorräder '
-                '    im Profil eingetragen.'
-                '  </div>'
+                f'  <div class="label">{T("profile.public.no_bikes")}</div>'
+                f'  <div class="hint">{T("profile.public.no_bikes_hint", name=html.escape(display_name))}</div>'
                 '</div>'
             )
         else:
@@ -2638,7 +2612,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 current_badge = ""
                 row_class = "bike-card"
                 if b.get("is_current"):
-                    current_badge = '<span class="current-badge">AKTUELL</span>'
+                    current_badge = f'<span class="current-badge">{T("profile.current")}</span>'
                     row_class += " is-current"
                 cards.append(
                     f'<div class="{row_class}">'
@@ -2655,8 +2629,8 @@ class WebHandler(BaseHTTPRequestHandler):
         if is_self:
             self_hint = (
                 '<div class="self-hint">'
-                '  <span>Dies ist die externe Sicht auf dein Profil.</span>'
-                '  <a href="/profile">→ EIGENES PROFIL EDITIEREN</a>'
+                f'  <span>{T("profile.public.self_hint")}</span>'
+                f'  <a href="/profile">{T("profile.public.edit_own")}</a>'
                 '</div>'
             )
 
@@ -2680,8 +2654,8 @@ class WebHandler(BaseHTTPRequestHandler):
             laps_link_html = (
                 '<a href="/sessions?mine=1" class="my-laps-link">'
                 f'  <div>'
-                f'    <div class="label">EIGENE RUNDEN ({lap_count})</div>'
-                f'    <div class="desc">RUNDENLISTE · GEFILTERT AUF EIGENE</div>'
+                f'    <div class="label">{T("profile.my_laps", n=lap_count)}</div>'
+                f'    <div class="desc">{T("profile.my_laps_desc")}</div>'
                 f'  </div>'
                 '  <div class="arrow">→</div>'
                 '</a>'
@@ -2713,7 +2687,7 @@ class WebHandler(BaseHTTPRequestHandler):
         except UploadTooLarge as e:
             raise ValueError(str(e))
         except Exception as e:
-            raise ValueError(f"Upload-Fehler: {e}")
+            raise ValueError(T("err.upload", e=e))
 
     def _save_optional_image(self, form: dict, field: str) -> Optional[str]:
         """If `form[field]` is a non-empty (filename, bytes) pair, save the
@@ -2745,7 +2719,7 @@ class WebHandler(BaseHTTPRequestHandler):
         driver_name = (form.get("driver_name") or "").strip()
         if len(driver_name) > 200:
             return self._redirect("/profile?error=" + quote(
-                "Fahrername zu lang (max 200 Zeichen)."))
+                T("profile.err.name_long")))
 
         # Optional: neues Foto hochladen. Nur wenn ein File-Field
         # tatsächlich Bytes enthält, ersetzen wir das alte Bild — eine
@@ -2787,7 +2761,7 @@ class WebHandler(BaseHTTPRequestHandler):
         name = (form.get("name") or "").strip()
         if not name:
             return self._redirect("/profile?error=" + quote(
-                "Bitte einen Bike-Namen eingeben."))
+                T("profile.err.bike_name")))
         is_current = bool(form.get("is_current"))
 
         try:
@@ -2828,7 +2802,7 @@ class WebHandler(BaseHTTPRequestHandler):
                          bike_id=bike_id,
                          reason=("notfound" if not existing else "not_owner"))
             return self._redirect("/profile?error=" + quote(
-                "Motorrad nicht gefunden."))
+                T("profile.err.bike_not_found")))
 
         new_name = (form.get("name") or "").strip()
         try:
@@ -2867,7 +2841,7 @@ class WebHandler(BaseHTTPRequestHandler):
                          user=user["email"], ip=self._client_ip(),
                          bike_id=bike_id, reason="notfound_or_not_owner")
             return self._redirect("/profile?error=" + quote(
-                "Motorrad nicht gefunden."))
+                T("profile.err.bike_not_found")))
         if img_path:
             delete_profile_image(img_path)
         debuglog.log("action.profile.bike.delete.ok",
@@ -2885,7 +2859,7 @@ class WebHandler(BaseHTTPRequestHandler):
                          user=user["email"], ip=self._client_ip(),
                          bike_id=bike_id, reason="notfound_or_not_owner")
             return self._redirect("/profile?error=" + quote(
-                "Motorrad nicht gefunden."))
+                T("profile.err.bike_not_found")))
         debuglog.log("action.profile.bike.set_current.ok",
                      user=user["email"], ip=self._client_ip(),
                      bike_id=bike_id)
@@ -2952,7 +2926,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 sys.stderr.write("=== /compare render error ===\n")
                 traceback.print_exc(file=sys.stderr)
                 return self._redirect("/compare?error=" + quote(
-                    f"Interner Fehler: {type(e).__name__}: {e}"
+                    T("err.internal", e=f"{type(e).__name__}: {e}")
                 ))
             try:
                 ctx = self._request_ctx()
@@ -3027,7 +3001,7 @@ class WebHandler(BaseHTTPRequestHandler):
             traceback.print_exc(file=sys.stderr)
             return self._send_text(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
-                f"Render-Fehler: {type(e).__name__}: {e}",
+                T("err.render", e=f"{type(e).__name__}: {e}"),
             )
         content = self._inject_topnav(html_doc.encode("utf-8"), "/compare")
         self.send_response(HTTPStatus.OK)
@@ -3042,13 +3016,11 @@ class WebHandler(BaseHTTPRequestHandler):
         flash = ""
         if "saved" in qs:
             sid_short = qs.get("saved", [""])[0][:8]
-            flash = (f'<div class="flash">RUNDE GESPEICHERT (ID: '
-                     f'{html.escape(sid_short)}…)</div>')
+            flash = (f'<div class="flash">{T("sessions.flash.saved", id=html.escape(sid_short))}</div>')
         if "deleted" in qs:
-            flash = '<div class="flash">RUNDE GELÖSCHT</div>'
+            flash = f'<div class="flash">{T("sessions.flash.deleted")}</div>'
         if "welcome" in qs:
-            flash = ('<div class="flash">ACCOUNT BESTÄTIGT — '
-                     'WILLKOMMEN BEI RACEDAT!</div>')
+            flash = f'<div class="flash">{T("sessions.flash.welcome")}</div>'
         if "error" in qs:
             flash = (f'<div class="flash error">⚠  '
                      f'{html.escape(qs["error"][0])}</div>')
@@ -3057,16 +3029,16 @@ class WebHandler(BaseHTTPRequestHandler):
             list_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">NOCH KEINE RUNDEN</div>'
-                '  <div class="hint">RUNDE HOCHLADEN — METADATEN ANGEBEN, EINE RUNDE WÄHLEN</div>'
-                + ('  <a href="/sessions/upload" class="btn">+ ERSTE RUNDE HOCHLADEN</a>'
+                f'  <div class="label">{T("sessions.empty")}</div>'
+                f'  <div class="hint">{T("sessions.empty_hint")}</div>'
+                + (f'  <a href="/sessions/upload" class="btn">{T("sessions.first_upload")}</a>'
                    if user else
-                   '  <a href="/login?next=%2Fsessions%2Fupload" class="btn">+ LOGIN ZUM HOCHLADEN</a>')
+                   f'  <a href="/login?next=%2Fsessions%2Fupload" class="btn">{T("sessions.login_to_upload")}</a>')
                 + '</div>'
             )
             count_text = ""
         else:
-            count_text = f"{len(laps)} Runde{'n' if len(laps) != 1 else ''} in der Bibliothek."
+            count_text = T("sessions.count_one" if len(laps) == 1 else "sessions.count", n=len(laps))
             # v21.16 — Pre-aggregate lap_count per session (cheap, no extra SQL):
             # list_all_laps_flat returns one row per lap, but a session can
             # have multiple. The edit modal shows "Änderung gilt für alle N
@@ -3106,10 +3078,10 @@ class WebHandler(BaseHTTPRequestHandler):
                 if extras == 0:
                     return ""
                 assigned = set(s.get("assigned_role_ids") or [])
-                parts = ['<span class="ch-dots" aria-label="Standardkanal-Zuordnung">']
+                parts = [f'<span class="ch-dots" aria-label="{T("sessions.channel_dots")}">']
                 for r in CHANNEL_ROLES:
                     cls = "ch-icon-wrap on" if r["id"] in assigned else "ch-icon-wrap off"
-                    label = html.escape(r.get("label", r["id"]))
+                    label = html.escape(role_label(r))
                     icon = _icon_for(r["id"])
                     parts.append(
                         f'<span class="{cls}" title="{label}">{icon}</span>'
@@ -3133,7 +3105,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     owner_display = (
                         f'<a href="/profile/{int(owner_uid)}" '
                         f'  class="owner-link" '
-                        f'  title="Profil von {html.escape(owner_email)} ansehen">'
+                        f'  title="{html.escape(T("sessions.owner_title", email=owner_email))}">'
                         f'{html.escape(owner_email)}</a>'
                     )
                 elif owner_email:
@@ -3144,7 +3116,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 else:
                     owner_display = (
                         '<span style="color:var(--ink-faint);'
-                        'font-style:italic">(verwaist)</span>'
+                        f'font-style:italic">{T("sessions.orphan")}</span>'
                     )
                 # Show delete button only if current user can delete this lap
                 # (owner of the parent session, or admin)
@@ -3156,7 +3128,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 if can_delete:
                     delete_html = (
                         f'<form method="POST" action="/laps/{lp["lap_id"]}/delete" '
-                        f'onsubmit="return confirm(\'Runde unwiderruflich löschen?\')" '
+                        f'onsubmit="return confirm({html.escape(texts.js("sessions.delete_confirm"))})" '
                         f'style="display:inline">'
                         f'  <button type="submit" class="btn danger">×</button>'
                         f'</form>'
@@ -3187,7 +3159,7 @@ class WebHandler(BaseHTTPRequestHandler):
                         f'data-track="{html.escape(lp["track"] or "")}" '
                         f'data-session-date="{html.escape(lp["session_date"] or "")}" '
                         f'data-notes="{html.escape(lp.get("notes", "") or "")}" '
-                        f'title="Meta editieren (Admin)">✎</button>'
+                        f'title="{T("sessions.edit_meta_title")}">✎</button>'
                     )
                 rows.append(
                     f'<div class="session-row" '
@@ -3196,24 +3168,24 @@ class WebHandler(BaseHTTPRequestHandler):
                     f'  data-bike="{html.escape(lp["bike"] or "")}" '
                     f'  data-track="{html.escape(lp["track"] or "")}">'
                     f'  <div class="col-meta">'
-                    f'    <span class="k">STRECKE · OWNER</span>'
+                    f'    <span class="k">{T("sessions.k.track_owner")}</span>'
                     f'    <span class="v {"dim" if not lp["track"] else ""}" title="{html.escape(lp["track"] or "")}">{html.escape(lp["track"] or "—")}</span>'
                     f'    <span class="v sub" title="{html.escape(owner_email)}">{owner_display}</span>'
                     '  </div>'
                     f'  <div class="col-meta">'
-                    f'    <span class="k">FAHRER · BIKE</span>'
+                    f'    <span class="k">{T("sessions.k.driver_bike")}</span>'
                     f'    <span class="v {"dim" if not lp["driver"] and not lp["bike"] else ""}" title="{html.escape(lp["driver"] or "")} · {html.escape(lp["bike"] or "")}">{html.escape(lp["driver"] or "—")} · {html.escape(lp["bike"] or "—")}</span>'
                     '  </div>'
                     f'  <div class="col-meta">'
-                    f'    <span class="k">DATUM · DATEI</span>'
+                    f'    <span class="k">{T("sessions.k.date_file")}</span>'
                     f'    <span class="v" title="{html.escape(lp["session_date"] or "")}">{html.escape(lp["session_date"] or "—")}</span>'
                     f'    <span class="v sub mono" title="{html.escape(lp["original_filename"])}">{html.escape(lp["original_filename"])}</span>'
                     f'    {_channel_dots(lp["lap_id"])}'
                     '  </div>'
                     f'  <div class="num">'
                     f'    <a href="{analyse_href}" class="lap-time-link"><span class="lap-medal">{medal_html}</span><span class="lap-time">{lap_time}</span></a>'
-                    f'    <a href="{analyse_href}" class="lap-time-sub">DATENVIEWER →</a>'
-                    f'    <a href="{compare_href}" class="lap-time-sub">VERGLEICH →</a>'
+                    f'    <a href="{analyse_href}" class="lap-time-sub">{T("sessions.to_viewer")}</a>'
+                    f'    <a href="{compare_href}" class="lap-time-sub">{T("sessions.to_compare")}</a>'
                     f'  </div>'
                     f'  <div class="actions">'
                     f'    {edit_html}'
@@ -3259,12 +3231,8 @@ class WebHandler(BaseHTTPRequestHandler):
             content_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">NOCH KEINE BESTZEITEN</div>'
-                '  <div class="hint">'
-                '    Sobald Runden mit einer Strecke hochgeladen sind, '
-                '    erscheinen hier die schnellsten drei Runden pro '
-                '    Strecke über alle Fahrer hinweg.'
-                '  </div>'
+                f'  <div class="label">{T("best.empty")}</div>'
+                f'  <div class="hint">{T("records.empty_hint")}</div>'
                 '</div>'
             )
         else:
@@ -3288,7 +3256,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     if e is None:
                         steps.append(
                             f'<div class="rec-step rec-step-{rank} empty" '
-                            'aria-label="Kein Eintrag">'
+                            f'aria-label="{T("records.no_entry")}">'
                             f'  <div class="rec-rank">{rank}</div>'
                             '  <div class="rec-divider"></div>'
                             '  <div class="rec-empty-mark">—</div>'
@@ -3312,7 +3280,7 @@ class WebHandler(BaseHTTPRequestHandler):
                         )
                     else:
                         display = ('<span style="color:var(--ink-faint);'
-                                   'font-style:italic">(verwaist)</span>')
+                                   f'font-style:italic">{T("sessions.orphan")}</span>')
                     # Owner-Link auf Profil. z-index:3 in CSS damit er
                     # über dem Klick-Overlay (z-index:1) liegt.
                     if e.get("user_id"):
@@ -3336,8 +3304,8 @@ class WebHandler(BaseHTTPRequestHandler):
                         f'<div class="rec-step rec-step-{rank}">'
                         f'  <a href="/analyze?lap_id={lap_id}&go=1" '
                         f'     class="rec-step-link" '
-                        f'     title="Runde im Datenviewer öffnen" '
-                        f'     aria-label="Runde von {html.escape(driver_name or "Fahrer")} im Datenviewer öffnen"></a>'
+                        f'     title="@@t:records.open_title@@" '
+                        f'     aria-label="{html.escape(T("records.open_aria", name=driver_name or T("records.driver")))}"></a>'
                         f'  <div class="rec-rank">{rank}</div>'
                         f'  <div class="rec-divider"></div>'
                         f'  <div class="rec-driver">{display_html}</div>'
@@ -3387,64 +3355,61 @@ class WebHandler(BaseHTTPRequestHandler):
         if default_driver or default_bike:
             profile_hint = (
                 '<span class="hint" style="color:var(--accent)">'
-                '✓ Aus Profil vorbelegt</span>'
+                '@@t:upload.from_profile@@</span>'
             )
 
         body = error_html + f"""
-  <div class="eyebrow">Schritt 1 von 2</div>
-  <h1>SESSION HOCHLADEN</h1>
-  <div class="subtitle">
-    Datei + Metadaten eingeben. Im nächsten Schritt wählst du aus, welche
-    Runden in der Bibliothek gespeichert werden sollen.
-  </div>
+  <div class="eyebrow">@@t:upload.step1@@</div>
+  <h1>@@t:upload.h1@@</h1>
+  <div class="subtitle">@@t:upload.subtitle@@</div>
 
   <form id="upload-form" method="POST" action="/sessions/upload" enctype="multipart/form-data">
     <div class="section-title">
-      <h2>DATEI</h2>
+      <h2>@@t:upload.file@@</h2>
       <span class="num">.SES · .LD · .XRK · .XRZ · .CSV · .DAT (I2M) · .ZIP (2D) · MAX 50MB</span>
     </div>
     <label class="drop-zone" id="drop">
       <div class="icon">⌁</div>
-      <div class="label">SESSION-DATEI</div>
-      <div class="hint">KLICKEN ODER DROPPEN</div>
+      <div class="label">@@t:upload.session_file@@</div>
+      <div class="hint">@@t:upload.click_or_drop@@</div>
       <input type="file" hidden style="display:none;position:absolute;left:-9999px" name="file" id="file" accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
     </label>
     <div class="file-info" id="info"><span class="name"></span><span class="size"></span></div>
 
     <div class="section-title">
-      <h2>METADATEN</h2>
-      <span class="num">OPTIONAL — DIENT DEM SPÄTEREN FILTERN</span>
+      <h2>@@t:upload.meta@@</h2>
+      <span class="num">@@t:upload.meta_hint@@</span>
     </div>
     <div class="meta-grid">
       <div class="field">
-        <label>FAHRER</label>
-        <input type="text" name="driver" value="{default_driver}" placeholder="z.B. Stefan">
+        <label>@@t:upload.driver@@</label>
+        <input type="text" name="driver" value="{default_driver}" placeholder="@@t:upload.driver_ph@@">
         {profile_hint if default_driver else ""}
       </div>
       <div class="field">
-        <label>BIKE</label>
-        <input type="text" name="bike" value="{default_bike}" placeholder="z.B. CBR 1000 RR">
+        <label>@@t:upload.bike@@</label>
+        <input type="text" name="bike" value="{default_bike}" placeholder="@@t:upload.bike_ph@@">
         {profile_hint if default_bike else ""}
       </div>
       <div class="field">
-        <label>STRECKE</label>
-        <input type="text" name="track" placeholder="z.B. Aragon">
-        <span class="hint">Wird automatisch aus der Datei extrahiert, falls leer.</span>
+        <label>@@t:upload.track@@</label>
+        <input type="text" name="track" placeholder="@@t:upload.track_ph@@">
+        <span class="hint">@@t:upload.auto_hint@@</span>
       </div>
       <div class="field">
-        <label>DATUM</label>
+        <label>@@t:upload.date@@</label>
         <input type="date" name="session_date">
-        <span class="hint">Wird automatisch aus der Datei extrahiert, falls leer.</span>
+        <span class="hint">@@t:upload.auto_hint@@</span>
       </div>
       <div class="field full">
-        <label>NOTIZEN</label>
-        <textarea name="notes" placeholder="Setup, Wetter, Reifen, sonstige Anmerkungen…"></textarea>
+        <label>@@t:upload.notes@@</label>
+        <textarea name="notes" placeholder="@@t:upload.notes_ph@@"></textarea>
       </div>
     </div>
 
     <div class="submit-row">
-      <a href="/sessions" class="btn secondary">← ZURÜCK</a>
-      <button type="submit" class="btn">WEITER ZUR RUNDEN-AUSWAHL →</button>
+      <a href="/sessions" class="btn secondary">@@t:btn.back_caps@@</a>
+      <button type="submit" class="btn">@@t:upload.next@@</button>
     </div>
   </form>
 """
@@ -3462,7 +3427,7 @@ class WebHandler(BaseHTTPRequestHandler):
             pending = PENDING_SESSIONS.get(pending_id)
         if pending is None:
             return self._redirect("/sessions/upload?error="
-                                  + quote("Upload abgelaufen, bitte erneut hochladen."))
+                                  + quote(T("err.upload_expired")))
 
         # Find fastest lap to highlight
         durations = [lp["duration_s"] for lp in pending["laps"]]
@@ -3479,7 +3444,7 @@ class WebHandler(BaseHTTPRequestHandler):
             is_fast = abs(d - fastest) < 0.001
             checked = " checked" if is_fast else ""
             extra_class = " fastest" if is_fast else ""
-            badge = '<span class="badge">SCHNELLSTE</span>' if is_fast else ""
+            badge = '<span class="badge">@@t:upload.fastest@@</span>' if is_fast else ""
             lap_rows.append(
                 f'<label class="lap-row{extra_class}" data-duration="{d:.3f}">'
                 f'  <input type="radio" name="lap" value="{n}"{checked} required>'
@@ -3493,7 +3458,7 @@ class WebHandler(BaseHTTPRequestHandler):
         auto = pending.get("auto_sources") or {}
         def _hint(key):
             return ('<span class="hint" style="color:var(--accent)">'
-                    '✓ Aus Datei extrahiert</span>') if auto.get(key) else ""
+                    '@@t:upload.from_file@@</span>') if auto.get(key) else ""
 
         # v21.34 — Channel-role assignment block. Driven entirely by the
         # CHANNEL_ROLES registry: one <select> per role, choices populated
@@ -3503,16 +3468,13 @@ class WebHandler(BaseHTTPRequestHandler):
         available = pending.get("available_channels") or []
         if not available:
             role_block = (
-                '<div class="role-empty">'
-                'Diese Datei enthält keine Datenkanäle, die zugeordnet werden '
-                'könnten. Die Analysen verwenden Position und Geschwindigkeit.'
-                '</div>'
+                '<div class="role-empty">@@t:upload.no_channels@@</div>'
             )
         else:
             role_fields = []
             for role in CHANNEL_ROLES:
                 suggested = suggest_channel(role, available)
-                option_html = ['<option value="">— nicht zugeordnet —</option>']
+                option_html = ['<option value="">@@t:upload.unassigned@@</option>']
                 for ch in available:
                     cid = html.escape(ch["id"])
                     cname = html.escape(ch["name"])
@@ -3524,11 +3486,11 @@ class WebHandler(BaseHTTPRequestHandler):
                     )
                 role_fields.append(
                     f'<div class="field">'
-                    f'  <label>{html.escape(role["label"])}</label>'
+                    f'  <label>{html.escape(role_label(role))}</label>'
                     f'  <select name="role_{html.escape(role["id"])}">'
                     f'    {"".join(option_html)}'
                     f'  </select>'
-                    f'  <span class="desc">{html.escape(role["description"])}</span>'
+                    f'  <span class="desc">{html.escape(role_description(role))}</span>'
                     f'</div>'
                 )
             role_block = (
@@ -3538,65 +3500,61 @@ class WebHandler(BaseHTTPRequestHandler):
             )
 
         body = f"""
-  <div class="eyebrow">Schritt 2 von 2</div>
-  <h1>RUNDE AUSWÄHLEN</h1>
-  <div class="subtitle">
-    Datei <span class="mono" style="color:var(--ink)">{html.escape(meta["original_filename"])}</span>
-    enthält {len(pending["laps"])} Runde(n). Wähle eine Runde aus,
-    die in der Bibliothek gespeichert wird.
-  </div>
+  <div class="eyebrow">@@t:upload.step2@@</div>
+  <h1>@@t:upload.pick_h1@@</h1>
+  <div class="subtitle">{T("upload.pick_subtitle", file='<span class="mono" style="color:var(--ink)">' + html.escape(meta["original_filename"]) + '</span>', n=len(pending["laps"]))}</div>
 
   <form method="POST" action="/sessions/save">
     <input type="hidden" name="pending_id" value="{html.escape(pending_id)}">
 
     <div class="section-title">
-      <h2>METADATEN BESTÄTIGEN</h2>
-      <span class="num">OPTIONAL</span>
+      <h2>@@t:upload.confirm_meta@@</h2>
+      <span class="num">@@t:upload.optional@@</span>
     </div>
     <div class="meta-grid">
       <div class="field">
-        <label>FAHRER</label>
+        <label>@@t:upload.driver@@</label>
         <input type="text" name="driver" value="{html.escape(meta["driver"])}">
         {_hint("driver")}
       </div>
       <div class="field">
-        <label>BIKE</label>
+        <label>@@t:upload.bike@@</label>
         <input type="text" name="bike" value="{html.escape(meta["bike"])}">
         {_hint("bike")}
       </div>
       <div class="field">
-        <label>STRECKE</label>
+        <label>@@t:upload.track@@</label>
         <input type="text" name="track" value="{html.escape(meta["track"])}">
         {_hint("track")}
       </div>
       <div class="field">
-        <label>DATUM</label>
+        <label>@@t:upload.date@@</label>
         <input type="date" name="session_date" value="{html.escape(meta["session_date"])}">
         {_hint("session_date")}
       </div>
       <div class="field full">
-        <label>NOTIZEN</label>
+        <label>@@t:upload.notes@@</label>
         <textarea name="notes">{html.escape(meta["notes"])}</textarea>
       </div>
     </div>
 
     <div class="section-title">
-      <h2>STANDARDKANAL-ZUORDNUNG</h2>
-      <span class="num">OPTIONAL · FÜR AI-COACH-ANALYSEN</span>
+      <h2>@@t:upload.roles_h2@@</h2>
+      <span class="num">@@t:upload.roles_hint@@</span>
     </div>
     {role_block}
 
     <div class="section-title">
-      <h2>RUNDE</h2>
-      <span class="num">{len(pending["laps"])} ERKANNT — EINE AUSWÄHLEN</span>
+      <h2>@@t:upload.lap_h2@@</h2>
+      <span class="num">{T("upload.lap_detected", n=len(pending["laps"]))}</span>
     </div>
     <div class="lap-list">
       {''.join(lap_rows)}
     </div>
 
     <div class="submit-row">
-      <a href="/sessions/upload" class="btn secondary">← ABBRECHEN</a>
-      <button type="submit" class="btn">SPEICHERN →</button>
+      <a href="/sessions/upload" class="btn secondary">@@t:btn.cancel_back_caps@@</a>
+      <button type="submit" class="btn">@@t:btn.save_next_caps@@</button>
     </div>
   </form>
 """
@@ -3635,7 +3593,7 @@ class WebHandler(BaseHTTPRequestHandler):
             try:
                 lap_id = int(lap_id_str)
             except ValueError:
-                return self._redirect("/analyze?error=" + quote("Ungültige Lap-ID"))
+                return self._redirect("/analyze?error=" + quote(T("err.invalid_lap_id_cap")))
             try:
                 track, lap_meta, lap_data = resolve_lap_from_form(
                     {"mode": "library", "lap_id": str(lap_id)},
@@ -3653,7 +3611,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 sys.stderr.write("=== /analyze?lap_id render error ===\n")
                 traceback.print_exc(file=sys.stderr)
                 return self._redirect("/analyze?error=" + quote(
-                    f"Interner Fehler: {type(e).__name__}: {e}"
+                    T("err.internal", e=f"{type(e).__name__}: {e}")
                 ))
             # Audit log: every direct-link rendering counts as a view event.
             try:
@@ -3692,7 +3650,7 @@ class WebHandler(BaseHTTPRequestHandler):
             traceback.print_exc(file=sys.stderr)
             return self._send_text(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
-                f"Render-Fehler: {type(e).__name__}: {e}",
+                T("err.render", e=f"{type(e).__name__}: {e}"),
             )
         content = self._inject_topnav(html_doc.encode("utf-8"), "/analyze")
         self.send_response(HTTPStatus.OK)
@@ -3735,49 +3693,32 @@ class WebHandler(BaseHTTPRequestHandler):
 
         flash = ""
         if "deleted" in qs:
-            flash = '<div class="flash">EINTRAG GELÖSCHT</div>'
+            flash = '<div class="flash">@@t:admin.flash.deleted@@</div>'
         if "error" in qs:
             flash = (f'<div class="flash error">⚠  '
                      f'{html.escape(qs["error"][0])}</div>')
 
         # Count text — depends on current tab
         if tab == "artefacts":
-            count_text = (
-                "Vergleiche werden seit v20.4 live gerendert — "
-                "es gibt keine neuen Snapshots mehr. "
-                'Bereits vorhandene Reports findest du unter „Legacy".'
-            )
+            count_text = T("admin.count.artefacts")
         elif tab == "legacy":
-            count_text = (
-                f"{len(items_legacy)} Legacy-Snapshot"
-                f"{'s' if len(items_legacy) != 1 else ''} "
-                f"(vorgenerierte Reports und Datenviewer-Snapshots — "
-                f"neue Aufrufe werden live gerendert)."
-            )
+            count_text = T("admin.count.legacy_one" if len(items_legacy) == 1 else "admin.count.legacy",
+                           n=len(items_legacy))
         elif tab == "logins":
             ok = sum(1 for e in events_logins if e["kind"] == "login")
             failed = sum(1 for e in events_logins if e["kind"] == "login_fail")
-            count_text = (f"{len(events_logins)} Logins erfasst — "
-                          f"{ok} erfolgreich, {failed} fehlgeschlagen.")
+            count_text = T("admin.count.logins", n=len(events_logins), ok=ok, failed=failed)
         elif tab == "activity":
-            count_text = (
-                f"{len(events_views)} View-Aufruf"
-                f"{'e' if len(events_views) != 1 else ''} "
-                f"(Datenviewer, AI Coach und Vergleich)."
-            )
+            count_text = T("admin.count.views_one" if len(events_views) == 1 else "admin.count.views",
+                           n=len(events_views))
         elif tab == "profiles":
-            count_text = (
-                f"{len(profiles)} Profil"
-                f"{'e' if len(profiles) != 1 else ''} "
-                f"angelegt — von insgesamt {total_users} User"
-                f"{'n' if total_users != 1 else ''}. "
-                f"Klick auf E-Mail öffnet die öffentliche Profilseite."
-            )
+            count_text = T("admin.count.profiles", n=len(profiles), users=total_users,
+                           pw=T("admin.w.profile" if len(profiles) == 1 else "admin.w.profiles"),
+                           uw=T("admin.w.user" if total_users == 1 else "admin.w.users"))
         else:  # uploads
             sess = sum(1 for e in events_uploads if e["kind"] == "upload_session")
             adhoc = sum(1 for e in events_uploads if e["kind"] == "upload_adhoc")
-            count_text = (f"{len(events_uploads)} Uploads — "
-                          f"{sess} Runden in Bibliothek, {adhoc} ad-hoc (Vergleich/Datenviewer).")
+            count_text = T("admin.count.uploads", n=len(events_uploads), sess=sess, adhoc=adhoc)
 
         # Renders rows for /admin?tab=legacy (legacy compare reports + analysis snapshots).
         def _render_artefact_rows(items, empty_label, empty_hint):
@@ -3799,7 +3740,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 req_ip = m.get("ip_address") or ""
                 requester = (
                     html.escape(req_email) if req_email
-                    else '<span style="color:var(--ink-faint);font-style:italic">anonym</span>'
+                    else '<span style="color:var(--ink-faint);font-style:italic">@@t:admin.anonymous@@</span>'
                 )
                 ip_display = (html.escape(req_ip) if req_ip
                               else '<span style="color:var(--ink-faint)">—</span>')
@@ -3819,7 +3760,7 @@ class WebHandler(BaseHTTPRequestHandler):
                         f'</span>'
                     )
                     view_url = f"/report/{it['id']}"
-                    kind_pill = '<span class="pill pill-report">VERGLEICH</span>'
+                    kind_pill = '<span class="pill pill-report">@@t:admin.pill.compare@@</span>'
                 else:  # analysis (legacy)
                     track = m.get("track") or ""
                     racer = m.get("racer") or ""
@@ -3832,7 +3773,7 @@ class WebHandler(BaseHTTPRequestHandler):
                         f'</span>'
                     )
                     view_url = f"/analysis/{it['id']}"
-                    kind_pill = '<span class="pill pill-analysis">DATENVIEWER (LEGACY)</span>'
+                    kind_pill = '<span class="pill pill-analysis">@@t:admin.pill.viewer_legacy@@</span>'
                 size_kb = it["size_bytes"] / 1024.0
                 size_str = f"{size_kb:.0f} KB" if size_kb < 1024 else f"{size_kb/1024:.1f} MB"
                 rows.append(
@@ -3848,9 +3789,9 @@ class WebHandler(BaseHTTPRequestHandler):
                     f'  <div class="col-summary">{summary}<br>{detail}</div>'
                     f'  <div class="col-size">{size_str}</div>'
                     f'  <div class="col-actions">'
-                    f'    <a href="{view_url}" class="btn small" target="_blank" rel="noopener">ÖFFNEN ↗</a>'
+                    f'    <a href="{view_url}" class="btn small" target="_blank" rel="noopener">@@t:admin.open@@</a>'
                     f'    <form method="POST" action="/admin/{kind}/{it["id"]}/delete" '
-                    f'          onsubmit="return confirm(\'Eintrag unwiderruflich löschen?\')" '
+                    f'          onsubmit="return confirm(@@a:admin.confirm.delete_entry@@)" '
                     f'          style="display:inline">'
                     f'      <button type="submit" class="btn small danger">×</button>'
                     f'    </form>'
@@ -3861,11 +3802,8 @@ class WebHandler(BaseHTTPRequestHandler):
 
         legacy_html = _render_artefact_rows(
             items_legacy,
-            empty_label="KEINE LEGACY-SNAPSHOTS",
-            empty_hint=(
-                "VORGENERIERTE REPORTS (PRE-V20.4) UND DATENVIEWER-SNAPSHOTS (PRE-V20). "
-                "NEUE AUFRUFE WERDEN LIVE GERENDERT UND ERSCHEINEN UNTER „AKTIVITÄT“."
-            ),
+            empty_label="@@t:admin.empty.legacy@@",
+            empty_hint="@@t:admin.empty.legacy_hint@@",
         )
 
         # Logins list -------------------------------------------------------
@@ -3873,8 +3811,8 @@ class WebHandler(BaseHTTPRequestHandler):
             logins_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">KEINE LOGIN-EREIGNISSE</div>'
-                '  <div class="hint">SOBALD JEMAND SICH ANMELDET, ERSCHEINT HIER EIN EINTRAG</div>'
+                '  <div class="label">@@t:admin.empty.logins@@</div>'
+                '  <div class="hint">@@t:admin.empty.logins_hint@@</div>'
                 '</div>'
             )
         else:
@@ -3882,8 +3820,8 @@ class WebHandler(BaseHTTPRequestHandler):
             for ev in events_logins:
                 created_short = (ev["created_at"] or "").replace("T", " ").replace("+00:00", " UTC")
                 ok = (ev["kind"] == "login")
-                pill = ('<span class="pill pill-ok">ERFOLGREICH</span>' if ok
-                        else '<span class="pill pill-fail">FEHLGESCHLAGEN</span>')
+                pill = ('<span class="pill pill-ok">@@t:admin.pill.ok@@</span>' if ok
+                        else '<span class="pill pill-fail">@@t:admin.pill.fail@@</span>')
                 email = ev["user_email"] or ""
                 email_display = html.escape(email) if email else '<span style="color:var(--ink-faint);font-style:italic">—</span>'
                 ip_display = render_ip_cell(ev["ip_address"] or "")
@@ -3904,8 +3842,8 @@ class WebHandler(BaseHTTPRequestHandler):
             uploads_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">KEINE UPLOADS</div>'
-                '  <div class="hint">SOBALD DATEIEN HOCHGELADEN WERDEN, ERSCHEINT HIER EIN EINTRAG</div>'
+                '  <div class="label">@@t:admin.empty.uploads@@</div>'
+                '  <div class="hint">@@t:admin.empty.uploads_hint@@</div>'
                 '</div>'
             )
         else:
@@ -3913,10 +3851,10 @@ class WebHandler(BaseHTTPRequestHandler):
             for ev in events_uploads:
                 created_short = (ev["created_at"] or "").replace("T", " ").replace("+00:00", " UTC")
                 is_session = (ev["kind"] == "upload_session")
-                pill = ('<span class="pill pill-session">RUNDE</span>' if is_session
+                pill = ('<span class="pill pill-session">@@t:admin.pill.lap@@</span>' if is_session
                         else '<span class="pill pill-adhoc">AD-HOC</span>')
                 email = ev["user_email"] or ""
-                email_display = html.escape(email) if email else '<span style="color:var(--ink-faint);font-style:italic">anonym</span>'
+                email_display = html.escape(email) if email else '<span style="color:var(--ink-faint);font-style:italic">@@t:admin.anonymous@@</span>'
                 ip_display = render_ip_cell(ev["ip_address"] or "")
                 detail = html.escape(ev["detail"] or "")
                 # File-path display: show only the leaf name, full as tooltip
@@ -3939,13 +3877,13 @@ class WebHandler(BaseHTTPRequestHandler):
                     if exists:
                         download_html = (
                             f'<a href="/admin/event/{ev["id"]}/file" '
-                            f'   class="btn small" title="Originaldatei herunterladen">'
+                            f'   class="btn small" title="@@t:admin.download_original@@">'
                             f'   ↓</a>'
                         )
                 # Delete-event button: removes the row AND the file (for upload events)
                 del_form = (
                     f'<form method="POST" action="/admin/event/{ev["id"]}/delete" '
-                    f'      onsubmit="return confirm(\'Eintrag und Datei unwiderruflich löschen?\')" '
+                    f'      onsubmit="return confirm(@@a:admin.confirm.delete_entry_file@@)" '
                     f'      style="display:inline">'
                     f'  <button type="submit" class="btn small danger">×</button>'
                     f'</form>'
@@ -3970,8 +3908,8 @@ class WebHandler(BaseHTTPRequestHandler):
             activity_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">KEINE VIEW-AUFRUFE</div>'
-                '  <div class="hint">SOBALD JEMAND DEN DATENVIEWER, AI COACH ODER VERGLEICH ÖFFNET, ERSCHEINT HIER EIN EINTRAG</div>'
+                '  <div class="label">@@t:admin.empty.views@@</div>'
+                '  <div class="hint">@@t:admin.empty.views_hint@@</div>'
                 '</div>'
             )
         else:
@@ -3983,7 +3921,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 email = ev["user_email"] or ""
                 email_display = (html.escape(email) if email
                                  else '<span style="color:var(--ink-faint);'
-                                      'font-style:italic">anonym</span>')
+                                      'font-style:italic">@@t:admin.anonymous@@</span>')
                 ip_display = render_ip_cell(ev["ip_address"] or "")
                 detail = html.escape(ev["detail"] or "")
                 kind = ev["kind"]
@@ -3996,25 +3934,25 @@ class WebHandler(BaseHTTPRequestHandler):
                         open_html = (
                             f'<a href="/coach?lap_id={m.group(1)}" '
                             f'   class="btn small" target="_blank" rel="noopener">'
-                            f'   ÖFFNEN ↗</a>'
+                            f'   @@t:admin.open@@</a>'
                         )
                 elif kind == "view_compare":
-                    pill = '<span class="pill pill-compare">VERGLEICH</span>'
+                    pill = '<span class="pill pill-compare">@@t:admin.pill.compare@@</span>'
                     m = _ab_lap_id_re.search(ev["detail"] or "")
                     if m:
                         open_html = (
                             f'<a href="/compare?a={m.group(1)}&b={m.group(2)}" '
                             f'   class="btn small" target="_blank" rel="noopener">'
-                            f'   ÖFFNEN ↗</a>'
+                            f'   @@t:admin.open@@</a>'
                         )
                 else:  # view_analysis
-                    pill = '<span class="pill pill-analysis">DATENVIEWER</span>'
+                    pill = '<span class="pill pill-analysis">@@t:admin.pill.viewer@@</span>'
                     m = _lap_id_re.search(ev["detail"] or "")
                     if m:
                         open_html = (
                             f'<a href="/analyze?lap_id={m.group(1)}" '
                             f'   class="btn small" target="_blank" rel="noopener">'
-                            f'   ÖFFNEN ↗</a>'
+                            f'   @@t:admin.open@@</a>'
                         )
                 rows.append(
                     f'<div class="event-row" data-kind="{html.escape(kind)}">'
@@ -4039,9 +3977,8 @@ class WebHandler(BaseHTTPRequestHandler):
             profiles_html = (
                 '<div class="empty-state">'
                 '  <div class="icon">∅</div>'
-                '  <div class="label">KEINE PROFILE ANGELEGT</div>'
-                '  <div class="hint">SOBALD JEMAND UNTER /profile EINEN FAHRERNAMEN ODER '
-                'EIN MOTORRAD SPEICHERT, ERSCHEINT HIER EIN EINTRAG</div>'
+                '  <div class="label">@@t:admin.empty.profiles@@</div>'
+                '  <div class="hint">@@t:admin.empty.profiles_hint@@</div>'
                 '</div>'
             )
         else:
@@ -4071,21 +4008,21 @@ class WebHandler(BaseHTTPRequestHandler):
                 # Bike-Info: "2 Motorräder · aktuell: Beemer-R", oder Dashes.
                 if bike_count == 0:
                     bike_html = ('<span style="color:var(--ink-faint);'
-                                 'font-style:italic">keine</span>')
+                                 'font-style:italic">@@t:admin.prof.none@@</span>')
                 else:
-                    suffix = "Motorrad" if bike_count == 1 else "Motorräder"
-                    cur_html = (f' · <span style="color:var(--ink-dim)">aktuell: '
+                    suffix = T("admin.prof.bike") if bike_count == 1 else T("admin.prof.bikes")
+                    cur_html = (f' · <span style="color:var(--ink-dim)">{T("admin.prof.current")} '
                                 f'{html.escape(current_bike)}</span>' if current_bike else '')
                     bike_html = f'{bike_count} {suffix}{cur_html}'
                 # Foto-Indikator: ✓ wenn Bild gesetzt, sonst —
-                photo_html = ('<span title="Profilfoto gesetzt" '
-                              'style="color:var(--ink-dim)">✓ Foto</span>'
+                photo_html = ('<span title="@@t:admin.prof.photo_set@@" '
+                              'style="color:var(--ink-dim)">@@t:admin.prof.photo@@</span>'
                               if has_image else
                               '<span style="color:var(--ink-faint)">—</span>')
                 rows.append(
                     f'<div class="event-row" data-kind="profile">'
                     f'  <div class="col-kind">'
-                    f'    <span class="pill pill-session">PROFIL</span>{admin_tag}'
+                    f'    <span class="pill pill-session">@@t:admin.pill.profile@@</span>{admin_tag}'
                     f'  </div>'
                     f'  <div class="col-when" title="updated_at={html.escape(p["updated_at"] or "")}">'
                     f'    {html.escape(updated_short)}</div>'
@@ -4096,7 +4033,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     f'       style="color:var(--ink-dim);font-size:11px">{bike_html}<br>{photo_html}</div>'
                     f'  <div class="col-actions">'
                     f'    <a href="/profile/{user_id}" class="btn small" '
-                    f'       target="_blank" rel="noopener">ÖFFNEN ↗</a>'
+                    f'       target="_blank" rel="noopener">@@t:admin.open@@</a>'
                     f'  </div>'
                     '</div>'
                 )
@@ -4111,11 +4048,11 @@ class WebHandler(BaseHTTPRequestHandler):
                     f'</a>')
         tabs_html = (
             '<div class="tabs">'
-            + _tab("uploads",   "Uploads",     len(events_uploads))
-            + _tab("activity",  "Aktivität",   len(events_views))
-            + _tab("logins",    "Logins",      len(events_logins))
-            + _tab("profiles",  "Profile",     len(profiles))
-            + _tab("legacy",    "Legacy",      len(items_legacy))
+            + _tab("uploads",   "@@t:admin.tab.uploads@@",  len(events_uploads))
+            + _tab("activity",  "@@t:admin.tab.activity@@", len(events_views))
+            + _tab("logins",    "@@t:admin.tab.logins@@",   len(events_logins))
+            + _tab("profiles",  "@@t:admin.tab.profiles@@", len(profiles))
+            + _tab("legacy",    "@@t:admin.tab.legacy@@",   len(items_legacy))
             + '</div>'
         )
 
@@ -4137,7 +4074,7 @@ class WebHandler(BaseHTTPRequestHandler):
             f'  <span class="vi-tag">BUILD</span>'
             f'  <span class="vi-version">{html.escape(vi["version"])}</span>'
             f'  <span class="vi-sep">·</span>'
-            f'  <span class="vi-label">prozess gestartet</span>'
+            f'  <span class="vi-label">@@t:admin.process_started@@</span>'
             f'  <span>{html.escape(vi["process_started"])}</span>'
             f'  <span class="vi-sep">·</span>'
             f'  <span class="vi-label">webserver.py</span>'
@@ -4181,15 +4118,15 @@ class WebHandler(BaseHTTPRequestHandler):
                          kind=kind, art_id=art_id, reason="not_admin")
             return self._send_text(HTTPStatus.NOT_FOUND, "404 Not Found")
         if not UUID_RE.match(art_id):
-            return self._redirect("/admin?error=" + quote("Ungültige ID"))
+            return self._redirect("/admin?error=" + quote(T("admin.err.invalid_id")))
         if kind == "report":
             target = AppState.reports_dir / art_id
         elif kind == "analysis":
             target = AppState.analyses_dir / art_id
         else:
-            return self._redirect("/admin?error=" + quote("Unbekannter Typ"))
+            return self._redirect("/admin?error=" + quote(T("admin.err.unknown_type")))
         if not target.is_dir():
-            return self._redirect("/admin?error=" + quote("Nicht gefunden"))
+            return self._redirect("/admin?error=" + quote(T("admin.err.not_found")))
         try:
             shutil.rmtree(target)
         except OSError as e:
@@ -4197,7 +4134,7 @@ class WebHandler(BaseHTTPRequestHandler):
                          user=user["email"], ip=self._client_ip(),
                          kind=kind, art_id=art_id,
                          error=f"{type(e).__name__}: {e}")
-            return self._redirect("/admin?error=" + quote(f"Lösch-Fehler: {e}"))
+            return self._redirect("/admin?error=" + quote(T("admin.err.delete", e=e)))
         debuglog.log("action.admin.delete.ok",
                      user=user["email"], ip=self._client_ip(),
                      kind=kind, art_id=art_id)
@@ -4218,7 +4155,7 @@ class WebHandler(BaseHTTPRequestHandler):
             debuglog.log("action.admin.event_delete.notfound", level="warn",
                          user=user["email"], ip=self._client_ip(),
                          event_id=event_id)
-            return self._redirect("/admin?tab=uploads&error=" + quote("Eintrag nicht gefunden"))
+            return self._redirect("/admin?tab=uploads&error=" + quote(T("admin.err.entry_not_found")))
         # Remove the file too if present
         if fp:
             try:
@@ -4248,16 +4185,16 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._send_text(HTTPStatus.NOT_FOUND, "404 Not Found")
         ev = AppState.db.get_event(event_id)
         if not ev:
-            return self._send_text(HTTPStatus.NOT_FOUND, "Event nicht gefunden")
+            return self._send_text(HTTPStatus.NOT_FOUND, T("admin.err.event_not_found"))
         fp_str = ev.get("file_path") or ""
         if not fp_str:
             return self._send_text(HTTPStatus.NOT_FOUND,
-                                   "Für diesen Event ist kein File gespeichert")
+                                   T("admin.err.no_file"))
         # Resolve and confine to known upload roots
         try:
             fp = Path(fp_str).resolve()
         except (OSError, ValueError):
-            return self._send_text(HTTPStatus.BAD_REQUEST, "Ungültiger Pfad")
+            return self._send_text(HTTPStatus.BAD_REQUEST, T("admin.err.bad_path"))
         roots = []
         for attr in ("originals_dir", "adhoc_dir"):
             r = getattr(AppState, attr, None)
@@ -4268,10 +4205,10 @@ class WebHandler(BaseHTTPRequestHandler):
                     pass
         if not any(_path_is_inside(fp, r) for r in roots):
             return self._send_text(HTTPStatus.FORBIDDEN,
-                                   "Pfad liegt außerhalb der erlaubten Verzeichnisse")
+                                   T("admin.err.path_outside"))
         if not fp.is_file():
             return self._send_text(HTTPStatus.NOT_FOUND,
-                                   "Datei nicht mehr vorhanden")
+                                   T("admin.err.file_gone"))
         data = fp.read_bytes()
         # Suggest the original filename as the download name
         download_name = fp.name or f"event_{event_id}"
@@ -4310,15 +4247,15 @@ class WebHandler(BaseHTTPRequestHandler):
         ip = (qs.get("ip", [""])[0] or "").strip()
         if not ip:
             return self._send_text(HTTPStatus.BAD_REQUEST,
-                                   "Parameter 'ip' fehlt")
+                                   T("admin.err.ip_missing"))
         # Length cap — defence against a forged absurdly long value
         if len(ip) > 64:
-            return self._send_text(HTTPStatus.BAD_REQUEST, "IP zu lang")
+            return self._send_text(HTTPStatus.BAD_REQUEST, T("admin.err.ip_long"))
         try:
             ipaddress.ip_address(ip)
         except ValueError:
             return self._send_text(HTTPStatus.BAD_REQUEST,
-                                   "Ungültige IP-Adresse")
+                                   T("admin.err.ip_invalid"))
 
         # Build geo dict. Private/loopback → synthesised "local" record,
         # public → upstream call.
@@ -4347,10 +4284,8 @@ class WebHandler(BaseHTTPRequestHandler):
             body = (
                 '<div class="card">'
                 '<div class="row"><span class="k">STATUS</span>'
-                '<span class="v">Lokale / private Adresse</span></div>'
-                '<div class="hint">RFC 1918 / Loopback / Link-Local. Geo-Lookup '
-                'nicht möglich — der Client ist im selben Netz oder kommt über '
-                'einen Reverse-Proxy ohne X-Forwarded-For.</div>'
+                '<span class="v">@@t:ip.local@@</span></div>'
+                '<div class="hint">@@t:ip.local_hint@@</div>'
                 '</div>'
             )
         elif status == "success":
@@ -4366,7 +4301,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 osm = (f'https://www.openstreetmap.org/?mlat={lat}&mlon={lon}'
                        f'#map=10/{lat}/{lon}')
                 map_html = (
-                    f'<div class="row"><span class="k">KARTE</span>'
+                    f'<div class="row"><span class="k">@@t:ip.map@@</span>'
                     f'<span class="v"><a href="{html.escape(osm)}" '
                     f'target="_blank" rel="noopener">'
                     f'OpenStreetMap ↗</a></span></div>'
@@ -4377,17 +4312,17 @@ class WebHandler(BaseHTTPRequestHandler):
                 country_line += f' <span class="dim">({html.escape(cc)})</span>'
             body = (
                 '<div class="card">'
-                f'<div class="row"><span class="k">LAND</span>'
+                f'<div class="row"><span class="k">@@t:ip.country@@</span>'
                 f'<span class="v">{country_line}</span></div>'
                 f'<div class="row"><span class="k">REGION</span>'
                 f'<span class="v">{_f("regionName")} '
                 f'<span class="dim">({_f("region")})</span></span></div>'
-                f'<div class="row"><span class="k">STADT</span>'
+                f'<div class="row"><span class="k">@@t:ip.city@@</span>'
                 f'<span class="v">{_f("city")} '
                 f'<span class="dim">{_f("zip")}</span></span></div>'
-                f'<div class="row"><span class="k">KOORDINATEN</span>'
+                f'<div class="row"><span class="k">@@t:ip.coords@@</span>'
                 f'<span class="v mono">{_f("lat")}, {_f("lon")}</span></div>'
-                f'<div class="row"><span class="k">ZEITZONE</span>'
+                f'<div class="row"><span class="k">@@t:ip.timezone@@</span>'
                 f'<span class="v">{_f("timezone")}</span></div>'
                 f'<div class="row"><span class="k">ISP</span>'
                 f'<span class="v">{_f("isp")}</span></div>'
@@ -4399,32 +4334,30 @@ class WebHandler(BaseHTTPRequestHandler):
                 '</div>'
             )
         elif status == "fail":
-            msg = html.escape(geo.get("message") or "unbekannt")
+            msg = html.escape(geo.get("message") or T("ip.unknown"))
             body = (
                 '<div class="card error">'
                 '<div class="row"><span class="k">STATUS</span>'
-                '<span class="v">Lookup fehlgeschlagen</span></div>'
-                f'<div class="row"><span class="k">GRUND</span>'
+                '<span class="v">@@t:ip.failed@@</span></div>'
+                f'<div class="row"><span class="k">@@t:ip.reason@@</span>'
                 f'<span class="v mono">{msg}</span></div>'
-                '<div class="hint">ip-api.com hat die Adresse abgelehnt — '
-                'oft bei reservierten oder unbekannten Bereichen.</div>'
+                '<div class="hint">@@t:ip.rejected_hint@@</div>'
                 '</div>'
             )
         else:  # "error" or unknown
-            msg = html.escape(geo.get("message") or "unbekannt")
+            msg = html.escape(geo.get("message") or T("ip.unknown"))
             body = (
                 '<div class="card error">'
                 '<div class="row"><span class="k">STATUS</span>'
-                '<span class="v">Netzwerk-/Parse-Fehler</span></div>'
+                '<span class="v">@@t:ip.net_error@@</span></div>'
                 f'<div class="row"><span class="k">DETAIL</span>'
                 f'<span class="v mono">{msg}</span></div>'
-                '<div class="hint">Server konnte ip-api.com nicht erreichen. '
-                'Im Zweifel später nochmal versuchen.</div>'
+                '<div class="hint">@@t:ip.net_error_hint@@</div>'
                 '</div>'
             )
 
-        return f"""<!DOCTYPE html>
-<html lang="de">
+        return tr(f"""<!DOCTYPE html>
+<html lang="@@lang@@">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -4464,15 +4397,15 @@ footer a:hover{{color:var(--accent)}}
 <div class="page">
   <div class="eyebrow">REVERSE IP LOOKUP</div>
   <h1 class="mono">{ip_esc}</h1>
-  <div class="subtitle">Geo-Daten via ip-api.com (kostenfreier Tier, 45 req/min)</div>
+  <div class="subtitle">@@t:ip.subtitle@@</div>
   {body}
   <footer>
     <span>RACEDAT · ADMIN · IP LOOKUP</span>
-    <span><a href="javascript:window.close()">Tab schließen ×</a></span>
+    <span><a href="javascript:window.close()">@@t:ip.close_tab@@</a></span>
   </footer>
 </div>
 </body>
-</html>"""
+</html>""")
 
 
     def _handle_analyze(self):
@@ -4494,13 +4427,13 @@ footer a:hover{{color:var(--accent)}}
         except UploadTooLarge as e:
             return self._redirect("/analyze?error=" + quote(str(e)))
         except Exception as e:
-            return self._redirect("/analyze?error=" + quote(f"Upload-Fehler: {e}"))
+            return self._redirect("/analyze?error=" + quote(T("err.upload", e=e)))
 
         mode = (form.get("mode") or "").strip()
         if mode == "library":
             lap_id_str = (form.get("lap_id") or "").strip()
             if not lap_id_str:
-                return self._redirect("/analyze?error=" + quote("Lap-ID fehlt"))
+                return self._redirect("/analyze?error=" + quote(T("err.lap_id_missing")))
             debuglog.log("action.analyze.library",
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          lap_id=lap_id_str)
@@ -4523,7 +4456,7 @@ footer a:hover{{color:var(--accent)}}
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          error=f"{type(e).__name__}: {e}")
             return self._redirect("/analyze?error=" + quote(
-                f"Interner Fehler: {type(e).__name__}: {e}"
+                T("err.internal", e=f"{type(e).__name__}: {e}")
             ))
 
         try:
@@ -4538,7 +4471,7 @@ footer a:hover{{color:var(--accent)}}
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          error=f"render: {type(e).__name__}: {e}")
             return self._redirect("/analyze?error=" + quote(
-                f"Render-Fehler: {type(e).__name__}: {e}"
+                T("err.render", e=f"{type(e).__name__}: {e}")
             ))
 
         # Audit event for upload-based analysis.
@@ -4581,7 +4514,7 @@ footer a:hover{{color:var(--accent)}}
             try:
                 lap_id = int(lap_id_str)
             except ValueError:
-                return self._redirect("/coach?error=" + quote("Ungültige Lap-ID"))
+                return self._redirect("/coach?error=" + quote(T("err.invalid_lap_id_cap")))
             try:
                 track, lap_meta, lap_data = resolve_lap_from_form(
                     {"mode": "library", "lap_id": str(lap_id)},
@@ -4598,7 +4531,7 @@ footer a:hover{{color:var(--accent)}}
                 sys.stderr.write("=== /coach?lap_id render error ===\n")
                 traceback.print_exc(file=sys.stderr)
                 return self._redirect("/coach?error=" + quote(
-                    f"Interner Fehler: {type(e).__name__}: {e}"
+                    T("err.internal", e=f"{type(e).__name__}: {e}")
                 ))
             try:
                 ctx = self._request_ctx()
@@ -4631,7 +4564,7 @@ footer a:hover{{color:var(--accent)}}
             traceback.print_exc(file=sys.stderr)
             return self._send_text(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
-                f"Render-Fehler: {type(e).__name__}: {e}",
+                T("err.render", e=f"{type(e).__name__}: {e}"),
             )
         content = self._inject_topnav(html_doc.encode("utf-8"), "/coach")
         self.send_response(HTTPStatus.OK)
@@ -4647,13 +4580,13 @@ footer a:hover{{color:var(--accent)}}
         except UploadTooLarge as e:
             return self._redirect("/coach?error=" + quote(str(e)))
         except Exception as e:
-            return self._redirect("/coach?error=" + quote(f"Upload-Fehler: {e}"))
+            return self._redirect("/coach?error=" + quote(T("err.upload", e=e)))
 
         mode = (form.get("mode") or "").strip()
         if mode == "library":
             lap_id_str = (form.get("lap_id") or "").strip()
             if not lap_id_str:
-                return self._redirect("/coach?error=" + quote("Lap-ID fehlt"))
+                return self._redirect("/coach?error=" + quote(T("err.lap_id_missing")))
             debuglog.log("action.coach.library",
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          lap_id=lap_id_str)
@@ -4676,7 +4609,7 @@ footer a:hover{{color:var(--accent)}}
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          error=f"{type(e).__name__}: {e}")
             return self._redirect("/coach?error=" + quote(
-                f"Interner Fehler: {type(e).__name__}: {e}"
+                T("err.internal", e=f"{type(e).__name__}: {e}")
             ))
 
         try:
@@ -4693,7 +4626,7 @@ footer a:hover{{color:var(--accent)}}
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          error=f"render: {type(e).__name__}: {e}")
             return self._redirect("/coach?error=" + quote(
-                f"Render-Fehler: {type(e).__name__}: {e}"
+                T("err.render", e=f"{type(e).__name__}: {e}")
             ))
 
         try:
@@ -4727,7 +4660,7 @@ footer a:hover{{color:var(--accent)}}
             return self._send_text(HTTPStatus.BAD_REQUEST, "Invalid id")
         path = AppState.analyses_dir / analysis_id / "analysis.html"
         if not path.is_file():
-            return self._send_text(HTTPStatus.NOT_FOUND, "Snapshot nicht gefunden.")
+            return self._send_text(HTTPStatus.NOT_FOUND, T("err.snapshot_not_found"))
         content = path.read_bytes()
         content = self._inject_topnav(content, f"/analysis/{analysis_id}")
         self.send_response(HTTPStatus.OK)
@@ -4755,7 +4688,7 @@ footer a:hover{{color:var(--accent)}}
         except UploadTooLarge as e:
             return self._redirect("/compare?error=" + quote(str(e)))
         except Exception as e:
-            return self._redirect("/compare?error=" + quote(f"Upload-Fehler: {e}"))
+            return self._redirect("/compare?error=" + quote(T("err.upload", e=e)))
 
         mode = (form.get("mode") or "").strip()
 
@@ -4767,7 +4700,7 @@ footer a:hover{{color:var(--accent)}}
         if mode == "single_upload":
             slot = (form.get("slot") or "").strip().lower()
             if slot not in ("a", "b"):
-                return self._redirect("/compare?error=" + quote("Slot fehlt"))
+                return self._redirect("/compare?error=" + quote(T("err.slot_missing")))
             token = (form.get("adhoc_token") or "").strip()
             lap_choice = (form.get("lap") or "auto").strip()
             other_raw = (form.get("other_lap_id") or "").strip()
@@ -4798,7 +4731,7 @@ footer a:hover{{color:var(--accent)}}
                              filename=fname, slot=slot,
                              error=f"{type(e).__name__}: {e}")
                 return self._redirect("/compare?error=" + quote(
-                    f"Upload-Fehler: {type(e).__name__}: {e}"
+                    T("err.upload", e=f"{type(e).__name__}: {e}")
                 ))
 
             debuglog.log("action.compare.upload.ok",
@@ -4834,7 +4767,7 @@ footer a:hover{{color:var(--accent)}}
                          **debuglog.fields_from_ctx(self._request_ctx()),
                          error=f"{type(e).__name__}: {e}")
             return self._redirect("/compare?error=" + quote(
-                f"Interner Fehler: {type(e).__name__}: {e}"
+                T("err.internal", e=f"{type(e).__name__}: {e}")
             ))
 
         debuglog.log("action.compare.ok",
@@ -4860,7 +4793,7 @@ footer a:hover{{color:var(--accent)}}
             debuglog.log("action.session.upload.step1.error", level="error",
                          user=user["email"], ip=self._client_ip(),
                          error=f"{type(e).__name__}: {e}")
-            return self._redirect("/sessions/upload?error=" + quote(f"Upload-Fehler: {e}"))
+            return self._redirect("/sessions/upload?error=" + quote(T("err.upload", e=e)))
 
         try:
             pending_id = step1_upload_session(form, user_id=user["id"])
@@ -4876,7 +4809,7 @@ footer a:hover{{color:var(--accent)}}
                          user=user["email"], ip=self._client_ip(),
                          error=f"{type(e).__name__}: {e}")
             return self._redirect("/sessions/upload?error=" + quote(
-                f"Interner Fehler: {type(e).__name__}: {e}"
+                T("err.internal", e=f"{type(e).__name__}: {e}")
             ))
 
         debuglog.log("action.session.upload.step1.ok",
@@ -4895,14 +4828,14 @@ footer a:hover{{color:var(--accent)}}
             debuglog.log("action.session.upload.step2.error", level="error",
                          user=user["email"], ip=self._client_ip(),
                          error=f"parse: {type(e).__name__}: {e}")
-            return self._redirect("/sessions/upload?error=" + quote(f"Upload-Fehler: {e}"))
+            return self._redirect("/sessions/upload?error=" + quote(T("err.upload", e=e)))
 
         pending_id = form.get("pending_id", "")
         if not isinstance(pending_id, str) or not UUID_RE.match(pending_id):
             debuglog.log("action.session.upload.step2.error", level="warn",
                          user=user["email"], ip=self._client_ip(),
                          error="bad_pending_id")
-            return self._redirect("/sessions/upload?error=" + quote("Ungültiger pending_id"))
+            return self._redirect("/sessions/upload?error=" + quote(T("err.pending_invalid")))
 
         try:
             session_id = step2_save_session(
@@ -4924,7 +4857,7 @@ footer a:hover{{color:var(--accent)}}
                          pending_id=pending_id,
                          error=f"{type(e).__name__}: {e}")
             return self._redirect("/sessions/upload?error=" + quote(
-                f"Interner Fehler: {type(e).__name__}: {e}"
+                T("err.internal", e=f"{type(e).__name__}: {e}")
             ))
 
         debuglog.log("action.session.upload.step2.ok",
@@ -4944,7 +4877,7 @@ footer a:hover{{color:var(--accent)}}
             debuglog.log("action.lap.delete.notfound", level="warn",
                          user=user["email"], ip=self._client_ip(),
                          lap_id=lap_id)
-            return self._redirect("/sessions?error=" + quote("Runde nicht gefunden."))
+            return self._redirect("/sessions?error=" + quote(T("err.lap_not_found")))
         # Ownership / admin check — we need the parent session's owner.
         # get_lap doesn't return user_id, so go via the session.
         sess = AppState.db.get_session(lp["session_id"])
@@ -4956,7 +4889,7 @@ footer a:hover{{color:var(--accent)}}
                          lap_id=lap_id, session_id=lp["session_id"],
                          reason="not_owner_not_admin")
             return self._redirect("/sessions?error=" + quote(
-                "Keine Berechtigung — nur der Besitzer oder ein Admin kann diese Runde löschen."))
+                T("err.no_permission_delete")))
         try:
             result = AppState.db.delete_lap(lap_id)
         except Exception as e:
@@ -4968,7 +4901,7 @@ footer a:hover{{color:var(--accent)}}
             debuglog.log("action.lap.delete.notfound", level="warn",
                          user=user["email"], ip=self._client_ip(),
                          lap_id=lap_id)
-            return self._redirect("/sessions?error=" + quote("Runde nicht gefunden."))
+            return self._redirect("/sessions?error=" + quote(T("err.lap_not_found")))
         # If the parent session became empty, clean the on-disk original
         file_path = result.get("file_path_to_clean")
         if file_path:
@@ -5007,7 +4940,7 @@ footer a:hover{{color:var(--accent)}}
                          ip=self._client_ip(), session_id=session_id,
                          reason="not_logged_in")
             return self._send_json(
-                {"ok": False, "error": "Nicht eingeloggt."},
+                {"ok": False, "error": T("err.not_logged_in")},
                 status=HTTPStatus.UNAUTHORIZED)
         sess = AppState.db.get_session(session_id)
         if sess is None:
@@ -5015,7 +4948,7 @@ footer a:hover{{color:var(--accent)}}
                          user=user["email"], ip=self._client_ip(),
                          session_id=session_id)
             return self._send_json(
-                {"ok": False, "error": "Session nicht gefunden."},
+                {"ok": False, "error": T("err.session_not_found")},
                 status=HTTPStatus.NOT_FOUND)
         # Owner-or-admin gate
         owner_id = sess.get("user_id")
@@ -5026,14 +4959,13 @@ footer a:hover{{color:var(--accent)}}
                          session_id=session_id,
                          reason="not_owner_not_admin")
             return self._send_json(
-                {"ok": False, "error": "Nur der Besitzer oder ein Admin "
-                                       "darf diese Session ändern."},
+                {"ok": False, "error": T("err.no_permission_session")},
                 status=HTTPStatus.FORBIDDEN)
         try:
             form = parse_form(self)
         except Exception as e:
             return self._send_json(
-                {"ok": False, "error": f"Ungültiger Request-Body: {e}"},
+                {"ok": False, "error": T("err.bad_body", e=e)},
                 status=HTTPStatus.BAD_REQUEST)
 
         def _f(name: str) -> str:
@@ -5057,20 +4989,20 @@ footer a:hover{{color:var(--accent)}}
         if session_date and not re.match(r"^\d{4}-\d{2}-\d{2}$", session_date):
             return self._send_json(
                 {"ok": False,
-                 "error": "Datum muss leer oder im Format YYYY-MM-DD sein."},
+                 "error": T("err.date_format")},
                 status=HTTPStatus.BAD_REQUEST)
         # Length caps — sessions table is TEXT but we don't want pathological
         # inputs filling the column.
-        for label, val in (("Fahrer", driver), ("Bike", bike),
-                           ("Strecke", track)):
+        for label, val in ((T("field.driver"), driver), (T("field.bike"), bike),
+                           (T("field.track"), track)):
             if len(val) > 200:
                 return self._send_json(
                     {"ok": False,
-                     "error": f"{label} zu lang (max 200 Zeichen)."},
+                     "error": T("err.field_too_long", label=label)},
                     status=HTTPStatus.BAD_REQUEST)
         if len(notes) > 5000:
             return self._send_json(
-                {"ok": False, "error": "Notizen zu lang (max 5000 Zeichen)."},
+                {"ok": False, "error": T("err.notes_too_long")},
                 status=HTTPStatus.BAD_REQUEST)
 
         try:
@@ -5085,7 +5017,7 @@ footer a:hover{{color:var(--accent)}}
                 status=HTTPStatus.INTERNAL_SERVER_ERROR)
         if not ok:
             return self._send_json(
-                {"ok": False, "error": "Session nicht gefunden."},
+                {"ok": False, "error": T("err.session_not_found")},
                 status=HTTPStatus.NOT_FOUND)
 
         # Audit log — compact diff in detail field
@@ -5147,19 +5079,18 @@ footer a:hover{{color:var(--accent)}}
         user = self._current_user()
         if not user:
             return self._send_json(
-                {"ok": False, "error": "Nicht eingeloggt."},
+                {"ok": False, "error": T("err.not_logged_in")},
                 status=HTTPStatus.UNAUTHORIZED)
         lap = AppState.db.get_lap(lap_id)
         if lap is None:
             return self._send_json(
-                {"ok": False, "error": "Lap nicht gefunden."},
+                {"ok": False, "error": T("err.lap_not_found_api")},
                 status=HTTPStatus.NOT_FOUND)
         owner_id = lap.get("session_user_id")
         is_owner = owner_id is not None and owner_id == user["id"]
         if not (user["is_admin"] or is_owner):
             return self._send_json(
-                {"ok": False, "error": "Nur der Besitzer oder ein Admin "
-                                       "darf diese Runde lesen."},
+                {"ok": False, "error": T("err.no_permission_read")},
                 status=HTTPStatus.FORBIDDEN)
         lap_data = lap["lap_data"]
         # Available channels: derive from the lap_data blob (same view the
@@ -5174,8 +5105,8 @@ footer a:hover{{color:var(--accent)}}
         registry = [
             {
                 "id":          r["id"],
-                "label":       r["label"],
-                "description": r["description"],
+                "label":       role_label(r),
+                "description": role_description(r),
                 "analyses":    list(r.get("analyses") or []),
                 "suggested":   suggest_channel(r, available),
             }
@@ -5199,19 +5130,18 @@ footer a:hover{{color:var(--accent)}}
         user = self._current_user()
         if not user:
             return self._send_json(
-                {"ok": False, "error": "Nicht eingeloggt."},
+                {"ok": False, "error": T("err.not_logged_in")},
                 status=HTTPStatus.UNAUTHORIZED)
         lap = AppState.db.get_lap(lap_id)
         if lap is None:
             return self._send_json(
-                {"ok": False, "error": "Lap nicht gefunden."},
+                {"ok": False, "error": T("err.lap_not_found_api")},
                 status=HTTPStatus.NOT_FOUND)
         owner_id = lap.get("session_user_id")
         is_owner = owner_id is not None and owner_id == user["id"]
         if not (user["is_admin"] or is_owner):
             return self._send_json(
-                {"ok": False, "error": "Nur der Besitzer oder ein Admin "
-                                       "darf Kanal-Zuordnungen ändern."},
+                {"ok": False, "error": T("err.no_permission_roles")},
                 status=HTTPStatus.FORBIDDEN)
 
         # Parse body — accept both urlencoded (role_<id>=...) and JSON.
@@ -5235,7 +5165,7 @@ footer a:hover{{color:var(--accent)}}
                     raw_roles[r["id"]] = (v or "").strip()
         except Exception as e:
             return self._send_json(
-                {"ok": False, "error": f"Ungültiger Request-Body: {e}"},
+                {"ok": False, "error": T("err.bad_body", e=e)},
                 status=HTTPStatus.BAD_REQUEST)
 
         lap_data = lap["lap_data"]
@@ -5257,11 +5187,11 @@ footer a:hover{{color:var(--accent)}}
             ok = AppState.db.update_lap_blob(lap_id, lap_data)
         except Exception as e:
             return self._send_json(
-                {"ok": False, "error": f"Speichern fehlgeschlagen: {e}"},
+                {"ok": False, "error": T("err.save_failed", e=e)},
                 status=HTTPStatus.INTERNAL_SERVER_ERROR)
         if not ok:
             return self._send_json(
-                {"ok": False, "error": "Lap nicht gefunden (race)."},
+                {"ok": False, "error": T("err.lap_not_found_race")},
                 status=HTTPStatus.NOT_FOUND)
 
         # Audit log
@@ -5320,8 +5250,8 @@ footer a:hover{{color:var(--accent)}}
             payload = [
                 {
                     "id":          r["id"],
-                    "label":       r.get("label", r["id"]),
-                    "description": r.get("description", ""),
+                    "label":       role_label(r),
+                    "description": role_description(r),
                     "icon":        _icon_for(r["id"]),
                 }
                 for r in CHANNEL_ROLES
@@ -5443,7 +5373,7 @@ footer a:hover{{color:var(--accent)}}
         except UploadTooLarge as e:
             return self._send_json({"error": str(e)}, status=413)
         except Exception as e:
-            return self._send_json({"error": f"Upload-Fehler: {e}"}, status=400)
+            return self._send_json({"error": T("err.upload", e=e)}, status=400)
 
         try:
             # Inject mode='upload' so the resolver takes the upload branch.
@@ -5496,8 +5426,8 @@ footer a:hover{{color:var(--accent)}}
         report_path = AppState.reports_dir / report_id / "report.html"
         if not report_path.is_file():
             return self._send_text(HTTPStatus.NOT_FOUND,
-                                   "Report nicht gefunden.")
-        content = report_path.read_bytes()
+                                   T("err.report_not_found"))
+        content = tr(report_path.read_bytes().decode("utf-8", "replace")).encode("utf-8")
         if download:
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -5523,6 +5453,8 @@ footer a:hover{{color:var(--accent)}}
         # CSS so we provide fallback values inline (already done in
         # HEADER_CSS via var(..., default)).
         header_html = build_header_html(user, current_path).encode("utf-8")
+        # Text-Marker der Seite (@@t:key@@ …) in der Sprache der Anfrage einsetzen
+        content = tr(content.decode("utf-8", "replace")).encode("utf-8")
         body_open = re.search(rb"<body[^>]*>", content)
         if body_open:
             insert_at = body_open.end()
@@ -5552,6 +5484,7 @@ footer a:hover{{color:var(--accent)}}
 
     # --- Low-level helpers
     def _send_html(self, content: bytes, status=HTTPStatus.OK):
+        content = tr(content.decode("utf-8", "replace")).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))

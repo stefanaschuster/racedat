@@ -10,5 +10,10 @@ Mail-Vorlagen von Racedat
 Platzhalter werden einmal ersetzt, unbekannte bleiben stehen. In .html werden
 Werte HTML-maskiert eingesetzt.
 
+Zweisprachig: Die Texte selbst stehen in static/texts.json (Schlüssel mail.*),
+in den Vorlagen nur Marker: @@h:key@@ (Text unverändert, für .txt) und
+@@t:key@@ (HTML-maskiert, für .html). Die Mail geht in der Sprache der
+Anfrage raus (Cookie ir_lang bzw. Browser-Sprache).
+
 Die Vorlagen werden bei jedem Versand neu gelesen; nach einem Deploy gilt der
 neue Text sofort.

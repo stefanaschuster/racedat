@@ -2782,4 +2782,3 @@ _COMPARE_PICKER_MODAL = r"""
 })();
 </script>
 """
-

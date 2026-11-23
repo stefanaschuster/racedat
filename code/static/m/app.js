@@ -120,7 +120,7 @@
     const sub = [l.driver || l.owner, l.bike].filter(Boolean).join(" · ");
     return `<button class="lap${l.mine ? " mine" : ""}${opts.sel ? " sel" : ""}" type="button" data-lap="${l.lap_id}">
       <span class="t">${medal(l.medal)}${esc(l.time)}<small>${esc(fmtDate(l.date) || "—")}</small></span>
-      <span class="l1">${esc(l.track || t("m.no_track"))}</span>
+      <span class="l1" data-mine="${esc(t("m.mine"))}">${esc(l.track || t("m.no_track"))}</span>
       <span class="l2">${esc(sub || "—")}</span></button>`;
   }
 

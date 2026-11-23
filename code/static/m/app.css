@@ -119,7 +119,7 @@ input[type=file]::file-selector-button{font:inherit;font-weight:600;color:var(--
 .lap .l1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lap .l2{color:var(--ink-dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lap.sel{border-color:var(--accent)}
-.lap.mine .l1::after{content:"MEINE";font:10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--accent);
+.lap.mine .l1::after{content:attr(data-mine);text-transform:uppercase;font:10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--accent);
   border:1px solid rgba(0,212,255,.4);border-radius:4px;padding:2px 4px;margin-left:8px;vertical-align:2px}
 .medal{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 'JetBrains Mono',monospace;
   color:#111;margin-right:6px;vertical-align:3px}

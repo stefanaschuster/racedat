@@ -2216,9 +2216,9 @@ _COMPARE_PICKER_MODAL = r"""
         <div class="lp-upload-drop">
           <div class="lp-upload-icon">⇪</div>
           <div class="lp-upload-title">@@t:cmp.file_for_slot_pre@@ <span id="lp-upload-slot-label">A</span> @@t:cmp.file_for_slot_post@@</div>
-          <div class="lp-upload-hint">.ses · .ld · .xrk/.xrz · .csv · .dat (I2M) · .zip (2D) — max 50 MB</div>
+          <div class="lp-upload-hint">.ses · .ld · .xrk/.xrz · .csv · .rbx · .dat (I2M) · .zip (2D) — max 50 MB</div>
           <input type="file" name="file" id="lp-file-input" required
-                 accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
+                 accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.rbx,.RBX,.dat,.DAT,.zip,.ZIP">
           <div class="lp-upload-name" id="lp-upload-name"></div>
         </div>
         <input type="hidden" name="adhoc_token" id="lp-adhoc-token" value="">

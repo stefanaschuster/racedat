@@ -56,7 +56,7 @@ sys.path.insert(0, str(HERE))
 
 # Bumped on every release; surfaced ONLY on the /admin page so you can verify
 # from the browser which build is actually loaded into the running process.
-VERSION = "v23.22"
+VERSION = "v23.23"
 PROCESS_START_UTC = datetime.now(timezone.utc)
 
 def version_info() -> dict:
@@ -103,7 +103,7 @@ except ImportError:
     )
     sys.exit(2)
 
-from parsers import (parse_ses, parse_ld, parse_xrk, parse_racebox_csv,
+from parsers import (parse_ses, parse_ld, parse_xrk, parse_racebox_csv, parse_rbx,
                      parse_aim_csv, is_aim_csv,
                      parse_starlane_csv, is_starlane_csv,
                      parse_i2m, parse_2d)
@@ -144,7 +144,7 @@ import texts
 
 # ---------- Configuration ---------------------------------------------------
 
-ALLOWED_EXTS = {".ses", ".ld", ".xrk", ".xrz", ".csv", ".dat", ".zip"}
+ALLOWED_EXTS = {".ses", ".ld", ".xrk", ".xrz", ".csv", ".dat", ".zip", ".rbx"}
 # Upload-Limit pro Datei/Request; per .env (MAX_UPLOAD_MB) änderbar.
 # Der vorgeschaltete nativeAI-Proxy muss dieses Limit ebenfalls zulassen.
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "50")) * 1024 * 1024
@@ -780,6 +780,9 @@ def parse_track(filepath: str):
         return parse_racebox_csv(filepath)
     if ext == ".dat":
         return parse_i2m(filepath)
+    if ext == ".rbx":
+        # RaceBox Mini S / Micro, ausgelesen mit racetools/racebox/rbx.py
+        return parse_rbx(filepath)
     if ext == ".zip":
         # v21.30: 2D BMW HP Race Datalogger bundles are shipped as .zip
         # containing a *.MES directory. parse_2d handles both .zip and the
@@ -3366,13 +3369,13 @@ class WebHandler(BaseHTTPRequestHandler):
   <form id="upload-form" method="POST" action="/sessions/upload" enctype="multipart/form-data">
     <div class="section-title">
       <h2>@@t:upload.file@@</h2>
-      <span class="num">.SES · .LD · .XRK · .XRZ · .CSV · .DAT (I2M) · .ZIP (2D) · MAX 50MB</span>
+      <span class="num">.SES · .LD · .XRK · .XRZ · .CSV · .RBX · .DAT (I2M) · .ZIP (2D) · MAX 50MB</span>
     </div>
     <label class="drop-zone" id="drop">
       <div class="icon">⌁</div>
       <div class="label">@@t:upload.session_file@@</div>
       <div class="hint">@@t:upload.click_or_drop@@</div>
-      <input type="file" hidden style="display:none;position:absolute;left:-9999px" name="file" id="file" accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.dat,.DAT,.zip,.ZIP">
+      <input type="file" hidden style="display:none;position:absolute;left:-9999px" name="file" id="file" accept=".ses,.SES,.ld,.LD,.xrk,.XRK,.xrz,.XRZ,.csv,.CSV,.rbx,.RBX,.dat,.DAT,.zip,.ZIP">
     </label>
     <div class="file-info" id="info"><span class="name"></span><span class="size"></span></div>
 

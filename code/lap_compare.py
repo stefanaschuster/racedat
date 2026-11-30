@@ -34,7 +34,7 @@ except ImportError:
     )
     sys.exit(2)
 
-from parsers import parse_ses, parse_ld, parse_xrk, parse_racebox_csv, parse_i2m
+from parsers import parse_ses, parse_ld, parse_xrk, parse_racebox_csv, parse_i2m, parse_rbx
 from laps import detect_laps, fastest_lap, extract_lap_data
 from compare import align_laps, hot_zones
 from report import build_html_report
@@ -53,9 +53,11 @@ def parse_track(filepath: str):
         return parse_racebox_csv(filepath)
     if ext == ".dat":
         return parse_i2m(filepath)
+    if ext == ".rbx":
+        return parse_rbx(filepath)
     raise ValueError(
         f"Unsupported file extension: {ext} — "
-        f"expected .ses, .ld, .xrk, .xrz, .csv (RaceBox Fastlap), or .dat (I2M)"
+        f"expected .ses, .ld, .xrk, .xrz, .csv (RaceBox Fastlap), .rbx (RaceBox rbx.py), or .dat (I2M)"
     )
 
 

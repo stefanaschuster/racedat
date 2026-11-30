@@ -367,8 +367,8 @@
       <p class="lede">${t("m.up.lede")}</p>
       <form class="stack" id="up" novalidate>
         <label class="file-pick" id="pick"><b>${t("m.choose_file")}</b>
-          <span class="muted small">.SES · .LD · .XRK · .XRZ · .CSV · .DAT · .ZIP – max. ${MAX_MB} MB</span>
-          <input type="file" name="file" accept=".ses,.ld,.xrk,.xrz,.csv,.dat,.zip,.SES,.LD,.XRK,.XRZ,.CSV,.DAT,.ZIP"></label>
+          <span class="muted small">.SES · .LD · .XRK · .XRZ · .CSV · .RBX · .DAT · .ZIP – max. ${MAX_MB} MB</span>
+          <input type="file" name="file" accept=".ses,.ld,.xrk,.xrz,.csv,.rbx,.dat,.zip,.SES,.LD,.XRK,.XRZ,.CSV,.RBX,.DAT,.ZIP"></label>
         <label class="f"><span>${t("m.f.driver")}${prof.driver_name ? `<em>${t("m.from_profile")}</em>` : ""}</span>
           <input type="text" name="driver" value="${esc(prof.driver_name || "")}" autocomplete="off"></label>
         <label class="f"><span>${t("m.f.bike")}${curBike ? `<em>${t("m.from_profile")}</em>` : ""}</span>

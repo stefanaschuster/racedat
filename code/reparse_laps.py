@@ -43,7 +43,7 @@ if str(HERE) not in sys.path:
 
 from db import DB
 from laps import detect_laps, extract_lap_data
-from parsers import parse_ses, parse_ld, parse_xrk, parse_racebox_csv
+from parsers import parse_ses, parse_ld, parse_xrk, parse_racebox_csv, parse_rbx
 
 
 def parse_track(filepath: str):
@@ -58,6 +58,8 @@ def parse_track(filepath: str):
         return parse_xrk(filepath)
     if ext == ".csv":
         return parse_racebox_csv(filepath)
+    if ext == ".rbx":
+        return parse_rbx(filepath)
     raise ValueError(f"Unsupported extension: {ext}")
 
 

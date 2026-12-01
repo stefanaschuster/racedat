@@ -56,7 +56,7 @@ sys.path.insert(0, str(HERE))
 
 # Bumped on every release; surfaced ONLY on the /admin page so you can verify
 # from the browser which build is actually loaded into the running process.
-VERSION = "v23.23"
+VERSION = "v23.24"
 PROCESS_START_UTC = datetime.now(timezone.utc)
 
 def version_info() -> dict:
@@ -138,6 +138,7 @@ from coach import (
 from db import DB, EmailNotVerifiedError
 import debuglog
 import mailer
+import track_shape
 from texts import T, tr, lang_switch
 import texts
 
@@ -426,6 +427,69 @@ def role_label(r: Dict[str, Any]) -> str:
 def role_description(r: Dict[str, Any]) -> str:
     t = T(f"role.{r['id']}.desc")
     return r.get("description", "") if t.startswith("role.") else t
+
+
+def _admin_track_shape_panel() -> str:
+    """v23.24 — Admin-Tab „Streckenform“: Runde über die üblichen Filter (Fahrer, Strecke, Bike)
+    wählen, Vorschau ansehen und als Datei für race-tracker exportieren. Daten über /api/distinct
+    und /api/laps (wie die Rundenauswahl im Vergleich)."""
+    return (
+        '<style>.filter-bar{display:none}'
+        '.ts-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}'
+        '@media(max-width:860px){.ts-wrap{grid-template-columns:1fr}}'
+        '.ts-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0 4px}'
+        '.ts-filters .field{display:flex;flex-direction:column;gap:4px;min-width:150px}'
+        '.ts-filters label{font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em}'
+        '.ts-list{max-height:520px;overflow:auto;border:1px solid var(--line,#333);border-radius:6px}'
+        '.ts-row{display:grid;grid-template-columns:90px 1fr auto;gap:2px 10px;padding:8px 10px;cursor:pointer;'
+        'border-bottom:1px solid var(--line,#333)}'
+        '.ts-row:hover{background:rgba(255,255,255,.04)}.ts-row.sel{outline:2px solid var(--accent);outline-offset:-2px}'
+        '.ts-row .t{font-family:JetBrains Mono,monospace}.ts-row .m{color:var(--ink-dim);font-size:12px;grid-column:2/4}'
+        '.ts-prev{border:1px solid var(--line,#333);border-radius:6px;padding:12px;min-height:240px;'
+        'display:flex;flex-direction:column;gap:10px}'
+        '.ts-img{background:#191c20;border-radius:6px;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}'
+        '.ts-img img{max-width:100%;max-height:100%}.ts-msg{color:var(--ink-dim);font-size:13px}'
+        '.ts-msg.err{color:#ff7a7a}</style>'
+        '<p class="ts-msg">@@t:admin.trk.intro@@</p>'
+        '<div class="ts-filters">'
+        '<div class="field"><label>@@t:admin.trk.driver@@</label><select id="ts-driver"></select></div>'
+        '<div class="field"><label>@@t:admin.trk.track@@</label><select id="ts-track"></select></div>'
+        '<div class="field"><label>@@t:admin.trk.bike@@</label><select id="ts-bike"></select></div>'
+        '</div>'
+        '<div class="ts-wrap"><div><div class="ts-list" id="ts-list"></div>'
+        '<p class="ts-msg" id="ts-count"></p></div>'
+        '<div class="ts-prev"><div class="ts-img" id="ts-img"><span class="ts-msg">@@t:admin.trk.pick@@</span></div>'
+        '<div class="ts-msg" id="ts-info"></div>'
+        '<div><a class="btn" id="ts-dl" href="#" style="display:none">@@t:admin.trk.export@@</a></div>'
+        '<p class="ts-msg">@@t:admin.trk.hint@@</p></div></div>'
+        '<script>(function(){'
+        'var $=function(i){return document.getElementById(i)};'
+        'var ALL=@@j:admin.all@@;'
+        'function esc(s){return String(s==null?"":s).replace(/[&<>"\x27]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\x27":"&#39;"}[c]})}'
+        'function fmt(s){if(s==null)return "—";var m=Math.floor(s/60),r=s-m*60;return m+":"+(r<10?"0":"")+r.toFixed(3)}'
+        'function fill(sel,vals){sel.innerHTML="<option value=\\"\\">"+esc(ALL)+"</option>"+vals.map(function(v){return "<option>"+esc(v)+"</option>"}).join("")}'
+        'fetch("/api/distinct",{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(d){'
+        'fill($("ts-driver"),d.driver||[]);fill($("ts-track"),d.track||[]);fill($("ts-bike"),d.bike||[]);load()});'
+        '["ts-driver","ts-track","ts-bike"].forEach(function(i){$(i).addEventListener("change",load)});'
+        'function load(){var q=new URLSearchParams({driver:$("ts-driver").value,track:$("ts-track").value,'
+        'bike:$("ts-bike").value,limit:"100"});'
+        'fetch("/api/laps?"+q,{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(laps){'
+        '$("ts-count").textContent=laps.length?"":@@j:admin.trk.none@@;'
+        '$("ts-list").innerHTML=laps.map(function(l){return "<div class=\\"ts-row\\" data-id=\\""+l.lap_id+"\\">"'
+        '+"<span class=\\"t\\">"+fmt(l.duration_s)+"</span><b>"+esc(l.track||"—")+"</b><span>"+esc(l.session_date||"")+"</span>"'
+        '+"<span class=\\"m\\">"+esc([l.driver,l.bike,@@j:admin.trk.lap@@+" "+l.lap_number].filter(Boolean).join(" · "))+"</span></div>"}).join("")})}'
+        '$("ts-list").addEventListener("click",function(e){var row=e.target.closest(".ts-row");if(!row)return;'
+        'document.querySelectorAll(".ts-row.sel").forEach(function(x){x.classList.remove("sel")});row.classList.add("sel");'
+        'var id=row.dataset.id;$("ts-dl").style.display="none";$("ts-info").textContent=@@j:admin.trk.loading@@;'
+        '$("ts-info").className="ts-msg";'
+        'fetch("/admin/track-shape.svg?lap="+id,{credentials:"same-origin"}).then(function(r){'
+        'return r.text().then(function(t){if(!r.ok)throw new Error(t);return t})}).then(function(){'
+        '$("ts-img").innerHTML="<img alt=\\"\\" src=\\"/admin/track-shape.svg?lap="+id+"\\">";'
+        '$("ts-info").textContent=row.querySelector("b").textContent+" · "+row.querySelector(".m").textContent;'
+        '$("ts-dl").href="/admin/track-shape?lap="+id;$("ts-dl").style.display=""})'
+        '.catch(function(err){$("ts-img").innerHTML="";$("ts-info").textContent=err.message;$("ts-info").className="ts-msg err"})});'
+        '})();</script>'
+    )
 
 
 def fmt_seconds(s: float) -> str:
@@ -1853,6 +1917,10 @@ class WebHandler(BaseHTTPRequestHandler):
 
         if path == "/admin" or path == "/admin/":
             return self._page_admin_artefacts(qs)
+
+        # v23.24 — Streckenform einer Runde für race-tracker (Vorschau-SVG bzw. JSON-Datei)
+        if path in ("/admin/track-shape", "/admin/track-shape.svg"):
+            return self._handle_admin_track_shape(qs, svg=path.endswith(".svg"))
 
         # v21.7 — admin downloads the original uploaded file for an event
         m = re.match(r"^/admin/event/(\d+)/file/?$", path)
@@ -3662,6 +3730,49 @@ class WebHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    # --- v23.24 Admin: Streckenform exportieren
+    def _handle_admin_track_shape(self, qs, svg=False):
+        """GET /admin/track-shape?lap=N → JSON-Datei für race-tracker (Download),
+        GET /admin/track-shape.svg?lap=N → Vorschau. Nur Admins."""
+        user = self._current_user()
+        if not user:
+            return self._redirect("/login?next=" + quote("/admin?tab=tracks"))
+        if not user["is_admin"]:
+            return self._send_text(HTTPStatus.NOT_FOUND, "404 Not Found")
+        try:
+            lap_id = int((qs.get("lap", [""])[0] or "").strip())
+        except ValueError:
+            return self._send_text(HTTPStatus.BAD_REQUEST, T("admin.trk.err_lap"))
+        lap = AppState.db.get_lap(lap_id)
+        if not lap:
+            return self._send_text(HTTPStatus.NOT_FOUND, T("admin.trk.err_lap"))
+        try:
+            exp = track_shape.build_export(lap)
+        except track_shape.ShapeError as e:
+            return self._send_text(HTTPStatus.UNPROCESSABLE_ENTITY, T(e.args[0]))
+        if svg:
+            body = exp["svg"].encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        body = track_shape.export_bytes(exp)
+        try:
+            AppState.db.add_event("export_track_shape", user_id=user["id"], user_email=user["email"],
+                                  ip_address=self._client_ip(),
+                                  detail=f"lap {lap_id} ({exp['name']})")
+        except Exception:
+            pass
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="{track_shape.export_filename(exp)}"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     # --- Admin: artefact overview
     def _page_admin_artefacts(self, qs):
         user = self._current_user()
@@ -3675,7 +3786,7 @@ class WebHandler(BaseHTTPRequestHandler):
         # v21.25 — Default-Tab ist Aktivität (zeigt was zuletzt angeschaut wurde,
         # das ist im täglichen Betrieb interessanter als die Upload-Liste).
         tab = (qs.get("tab", ["activity"])[0] or "activity").lower()
-        if tab not in ("legacy", "logins", "uploads", "activity", "profiles"):
+        if tab not in ("legacy", "logins", "uploads", "activity", "profiles", "tracks"):
             tab = "activity"
 
         all_items = list_all_artefacts()
@@ -3714,6 +3825,8 @@ class WebHandler(BaseHTTPRequestHandler):
         elif tab == "activity":
             count_text = T("admin.count.views_one" if len(events_views) == 1 else "admin.count.views",
                            n=len(events_views))
+        elif tab == "tracks":
+            count_text = T("admin.trk.count")
         elif tab == "profiles":
             count_text = T("admin.count.profiles", n=len(profiles), users=total_users,
                            pw=T("admin.w.profile" if len(profiles) == 1 else "admin.w.profiles"),
@@ -4055,6 +4168,7 @@ class WebHandler(BaseHTTPRequestHandler):
             + _tab("activity",  "@@t:admin.tab.activity@@", len(events_views))
             + _tab("logins",    "@@t:admin.tab.logins@@",   len(events_logins))
             + _tab("profiles",  "@@t:admin.tab.profiles@@", len(profiles))
+            + _tab("tracks",    "@@t:admin.tab.tracks@@",   "")
             + _tab("legacy",    "@@t:admin.tab.legacy@@",   len(items_legacy))
             + '</div>'
         )
@@ -4066,6 +4180,7 @@ class WebHandler(BaseHTTPRequestHandler):
             "uploads":   uploads_html,
             "activity":  activity_html,
             "profiles":  profiles_html,
+            "tracks":    _admin_track_shape_panel(),
         }
         active_panel = panels[tab]
 

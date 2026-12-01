@@ -919,7 +919,23 @@
   "m.to_login": "Zur Anmeldung",
   "m.desktop": "Desktop-Version",
   "m.error": "Fehler",
-  "m.retry": "Erneut versuchen"
+  "m.retry": "Erneut versuchen",
+  "admin.tab.tracks": "Streckenform",
+  "admin.trk.count": "Streckenform einer Runde für race-tracker exportieren",
+  "admin.trk.intro": "Runde wählen (die Liste ist nach Rundenzeit sortiert). Aus ihrer GPS-Spur entsteht die Streckenform: Linie ab Start/Ziel in Fahrtrichtung plus Schema-Bild. Die Datei in race-tracker unter Verwaltung → Strecken importieren.",
+  "admin.trk.driver": "Fahrer",
+  "admin.trk.track": "Strecke",
+  "admin.trk.bike": "Bike",
+  "admin.trk.pick": "Runde links auswählen",
+  "admin.trk.export": "Streckenform exportieren",
+  "admin.trk.hint": "Am besten eine saubere, schnelle Runde ohne Boxendurchfahrt nehmen. Start/Ziel ist der Rundenbeginn laut Rundenerkennung.",
+  "admin.trk.none": "Keine Runden für diese Auswahl.",
+  "admin.trk.lap": "Runde",
+  "admin.trk.loading": "Erzeuge Streckenform …",
+  "admin.trk.err_lap": "Runde nicht gefunden.",
+  "admin.trk.err_no_gps": "Die Runde hat zu wenige GPS-Punkte.",
+  "admin.trk.err_not_closed": "Die Runde ist nicht geschlossen (Ende weit weg vom Anfang) – andere Runde wählen.",
+  "admin.trk.err_length": "Die Rundenlänge ist unplausibel – andere Runde wählen."
  },
  "en": {
   "legal.eyebrow": "Legal",
@@ -1841,6 +1857,22 @@
   "m.to_login": "Go to sign-in",
   "m.desktop": "Desktop version",
   "m.error": "Error",
-  "m.retry": "Try again"
+  "m.retry": "Try again",
+  "admin.tab.tracks": "Track shape",
+  "admin.trk.count": "Export a lap's track shape for race-tracker",
+  "admin.trk.intro": "Pick a lap (the list is sorted by lap time). Its GPS trace becomes the track shape: a line from start/finish in driving direction plus a schematic image. Import the file in race-tracker under Admin → Tracks.",
+  "admin.trk.driver": "Driver",
+  "admin.trk.track": "Track",
+  "admin.trk.bike": "Bike",
+  "admin.trk.pick": "Pick a lap on the left",
+  "admin.trk.export": "Export track shape",
+  "admin.trk.hint": "Best use a clean, fast lap without a pit pass. Start/finish is the lap start from lap detection.",
+  "admin.trk.none": "No laps for this selection.",
+  "admin.trk.lap": "Lap",
+  "admin.trk.loading": "Building track shape …",
+  "admin.trk.err_lap": "Lap not found.",
+  "admin.trk.err_no_gps": "The lap has too few GPS points.",
+  "admin.trk.err_not_closed": "The lap is not closed (end far from start) – pick another lap.",
+  "admin.trk.err_length": "The lap length is implausible – pick another lap."
  }
 }

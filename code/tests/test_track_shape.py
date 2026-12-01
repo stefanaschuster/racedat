@@ -1,4 +1,4 @@
-"""v23.24 — Streckenform exportieren (track_shape.py und /admin/track-shape).
+"""v23.24 — Streckenform exportieren (track_shape.py, Admin-Tab /admin?tab=tracks).
 
 Synthetische Runde: Mugello (tests/fixtures/mugello.geojson) mit 20 Hz abgefahren, GPS-Rauschen ±1,5 m,
 Rundenbeginn mitten auf der Strecke. Geprüft: Länge, Start/Ziel, Fahrtrichtung, Abstand der Punkte,
@@ -169,10 +169,10 @@ class TestRoute(unittest.TestCase):
         self.assertNotIn("@@", body)
 
     def test_svg_and_download(self):
-        r = self.srv.request("GET", f"/admin/track-shape.svg?lap={self.lap}", headers=self.A)
+        r = self.srv.request("GET", f"/admin?tab=tracks&lap={self.lap}&fmt=svg", headers=self.A)
         self.assertEqual(r["status"], 200)
         self.assertTrue(r["body"].startswith(b"<svg"))
-        r = self.srv.request("GET", f"/admin/track-shape?lap={self.lap}", headers=self.A)
+        r = self.srv.request("GET", f"/admin?tab=tracks&lap={self.lap}&fmt=json", headers=self.A)
         self.assertEqual(r["status"], 200)
         self.assertIn('filename="mugello-2026-09-13.racedat-track.json"', r["headers"]["Content-Disposition"])
         exp = json.loads(r["body"])
@@ -180,11 +180,11 @@ class TestRoute(unittest.TestCase):
         self.assertLess(abs(exp["length_m"] - REF_LEN) / REF_LEN, 0.01)
 
     def test_errors_and_rights(self):
-        self.assertEqual(self.srv.request("GET", f"/admin/track-shape?lap={self.bad}", headers=self.A)["status"], 422)
-        self.assertEqual(self.srv.request("GET", "/admin/track-shape?lap=999999", headers=self.A)["status"], 404)
-        self.assertEqual(self.srv.request("GET", "/admin/track-shape?lap=x", headers=self.A)["status"], 400)
-        self.assertEqual(self.srv.request("GET", f"/admin/track-shape?lap={self.lap}", headers=self.U)["status"], 404)
-        self.assertIn(self.srv.request("GET", f"/admin/track-shape?lap={self.lap}")["status"], (302, 303))
+        self.assertEqual(self.srv.request("GET", f"/admin?tab=tracks&lap={self.bad}", headers=self.A)["status"], 422)
+        self.assertEqual(self.srv.request("GET", "/admin?tab=tracks&lap=999999", headers=self.A)["status"], 404)
+        self.assertEqual(self.srv.request("GET", "/admin?tab=tracks&lap=x", headers=self.A)["status"], 400)
+        self.assertEqual(self.srv.request("GET", f"/admin?tab=tracks&lap={self.lap}&fmt=json", headers=self.U)["status"], 404)
+        self.assertIn(self.srv.request("GET", f"/admin?tab=tracks&lap={self.lap}&fmt=json")["status"], (302, 303))
 
 
 if __name__ == "__main__":

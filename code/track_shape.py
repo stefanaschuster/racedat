@@ -8,12 +8,16 @@ Aus der GPS-Spur einer Runde entsteht eine Datei mit
 
 race-tracker importiert die Datei (Verwaltung → Strecken) und nutzt die Linie für Live-Karte
 und Video-Overlay. Format: JSON, "format": "racedat-track-shape", "version": 1.
+
+Im Admin-Bereich: Tab „Streckenform“ (/admin?tab=tracks, panel_html), Vorschau
+/admin?tab=tracks&lap=N&fmt=svg, Datei /admin?tab=tracks&lap=N&fmt=json (serve).
 Keine Abhängigkeiten außer der Standardbibliothek (die Rundendaten dürfen numpy-Arrays sein).
 """
 import json
 import math
 import re
 from datetime import datetime, timezone
+from http import HTTPStatus
 
 FORMAT = "racedat-track-shape"
 FORMAT_VERSION = 1
@@ -253,3 +257,105 @@ def export_filename(exp: dict) -> str:
 
 def export_bytes(exp: dict) -> bytes:
     return json.dumps(exp, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+# ---------------------------------------------------------------- Admin-Seite
+
+def serve(handler, qs, db, user):
+    """Vorschau-SVG bzw. Datei zur Runde ?lap=N (nur Admins, vom Aufrufer geprüft)."""
+    from texts import T
+    try:
+        lap_id = int((qs.get("lap", [""])[0] or "").strip())
+    except ValueError:
+        return handler._send_text(HTTPStatus.BAD_REQUEST, T("admin.trk.err_lap"))
+    lap = db.get_lap(lap_id)
+    if not lap:
+        return handler._send_text(HTTPStatus.NOT_FOUND, T("admin.trk.err_lap"))
+    try:
+        exp = build_export(lap)
+    except ShapeError as e:
+        return handler._send_text(HTTPStatus.UNPROCESSABLE_ENTITY, T(e.args[0]))
+    if (qs.get("fmt", ["json"])[0] or "json") == "svg":
+        body = exp["svg"].encode("utf-8")
+        handler.send_response(HTTPStatus.OK)
+        handler.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+        handler.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+        handler.send_header("Content-Length", str(len(body)))
+        handler.end_headers()
+        handler.wfile.write(body)
+        return
+    body = export_bytes(exp)
+    try:
+        db.add_event("export_track_shape", user_id=user["id"], user_email=user["email"],
+                     ip_address=handler._client_ip(), detail=f"lap {lap_id} ({exp['name']})")
+    except Exception:
+        pass
+    handler.send_response(HTTPStatus.OK)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Disposition", f'attachment; filename="{export_filename(exp)}"')
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def panel_html() -> str:
+    """Inhalt des Admin-Tabs „Streckenform“: Runde über die üblichen Filter (Fahrer, Strecke, Bike)
+    wählen, Vorschau ansehen, als Datei für race-tracker exportieren. Daten über /api/distinct und
+    /api/laps (wie die Rundenauswahl im Vergleich). Texte als @@-Marker (texts.tr)."""
+    return (
+        '<style>.filter-bar{display:none}'
+        '.ts-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}'
+        '@media(max-width:860px){.ts-wrap{grid-template-columns:1fr}}'
+        '.ts-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0 4px}'
+        '.ts-filters .field{display:flex;flex-direction:column;gap:4px;min-width:150px}'
+        '.ts-filters label{font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em}'
+        '.ts-list{max-height:520px;overflow:auto;border:1px solid var(--line,#333);border-radius:6px}'
+        '.ts-row{display:grid;grid-template-columns:90px 1fr auto;gap:2px 10px;padding:8px 10px;cursor:pointer;'
+        'border-bottom:1px solid var(--line,#333)}'
+        '.ts-row:hover{background:rgba(255,255,255,.04)}.ts-row.sel{outline:2px solid var(--accent);outline-offset:-2px}'
+        '.ts-row .t{font-family:JetBrains Mono,monospace}.ts-row .m{color:var(--ink-dim);font-size:12px;grid-column:2/4}'
+        '.ts-prev{border:1px solid var(--line,#333);border-radius:6px;padding:12px;min-height:240px;'
+        'display:flex;flex-direction:column;gap:10px}'
+        '.ts-img{background:#191c20;border-radius:6px;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}'
+        '.ts-img img{max-width:100%;max-height:100%}.ts-msg{color:var(--ink-dim);font-size:13px}'
+        '.ts-msg.err{color:#ff7a7a}</style>'
+        '<p class="ts-msg">@@t:admin.trk.intro@@</p>'
+        '<div class="ts-filters">'
+        '<div class="field"><label>@@t:admin.trk.driver@@</label><select id="ts-driver"></select></div>'
+        '<div class="field"><label>@@t:admin.trk.track@@</label><select id="ts-track"></select></div>'
+        '<div class="field"><label>@@t:admin.trk.bike@@</label><select id="ts-bike"></select></div>'
+        '</div>'
+        '<div class="ts-wrap"><div><div class="ts-list" id="ts-list"></div>'
+        '<p class="ts-msg" id="ts-count"></p></div>'
+        '<div class="ts-prev"><div class="ts-img" id="ts-img"><span class="ts-msg">@@t:admin.trk.pick@@</span></div>'
+        '<div class="ts-msg" id="ts-info"></div>'
+        '<div><a class="btn" id="ts-dl" href="#" style="display:none">@@t:admin.trk.export@@</a></div>'
+        '<p class="ts-msg">@@t:admin.trk.hint@@</p></div></div>'
+        '<script>(function(){'
+        'var $=function(i){return document.getElementById(i)};'
+        'var ALL=@@j:admin.all@@,BASE="/admin?tab=tracks&lap=";'
+        'function esc(s){return String(s==null?"":s).replace(/[&<>"\x27]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\x27":"&#39;"}[c]})}'
+        'function fmt(s){if(s==null)return "—";var m=Math.floor(s/60),r=s-m*60;return m+":"+(r<10?"0":"")+r.toFixed(3)}'
+        'function fill(sel,vals){sel.innerHTML="<option value=\\"\\">"+esc(ALL)+"</option>"+vals.map(function(v){return "<option>"+esc(v)+"</option>"}).join("")}'
+        'fetch("/api/distinct",{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(d){'
+        'fill($("ts-driver"),d.driver||[]);fill($("ts-track"),d.track||[]);fill($("ts-bike"),d.bike||[]);load()});'
+        '["ts-driver","ts-track","ts-bike"].forEach(function(i){$(i).addEventListener("change",load)});'
+        'function load(){var q=new URLSearchParams({driver:$("ts-driver").value,track:$("ts-track").value,'
+        'bike:$("ts-bike").value,limit:"100"});'
+        'fetch("/api/laps?"+q,{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(laps){'
+        '$("ts-count").textContent=laps.length?"":@@j:admin.trk.none@@;'
+        '$("ts-list").innerHTML=laps.map(function(l){return "<div class=\\"ts-row\\" data-id=\\""+l.lap_id+"\\">"'
+        '+"<span class=\\"t\\">"+fmt(l.duration_s)+"</span><b>"+esc(l.track||"—")+"</b><span>"+esc(l.session_date||"")+"</span>"'
+        '+"<span class=\\"m\\">"+esc([l.driver,l.bike,@@j:admin.trk.lap@@+" "+l.lap_number].filter(Boolean).join(" · "))+"</span></div>"}).join("")})}'
+        '$("ts-list").addEventListener("click",function(e){var row=e.target.closest(".ts-row");if(!row)return;'
+        'document.querySelectorAll(".ts-row.sel").forEach(function(x){x.classList.remove("sel")});row.classList.add("sel");'
+        'var id=row.dataset.id;$("ts-dl").style.display="none";$("ts-info").textContent=@@j:admin.trk.loading@@;'
+        '$("ts-info").className="ts-msg";'
+        'fetch(BASE+id+"&fmt=svg",{credentials:"same-origin"}).then(function(r){'
+        'return r.text().then(function(t){if(!r.ok)throw new Error(t);return t})}).then(function(){'
+        '$("ts-img").innerHTML="<img alt=\\"\\" src=\\""+BASE+id+"&amp;fmt=svg\\">";'
+        '$("ts-info").textContent=row.querySelector("b").textContent+" · "+row.querySelector(".m").textContent;'
+        '$("ts-dl").href=BASE+id+"&fmt=json";$("ts-dl").style.display=""})'
+        '.catch(function(err){$("ts-img").innerHTML="";$("ts-info").textContent=err.message;$("ts-info").className="ts-msg err"})});'
+        '})();</script>'
+    )

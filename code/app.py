@@ -15,6 +15,8 @@ Laufzeit-Konfiguration (.env):
   MAX_UPLOAD_MB      Upload-Limit in MB (Standard 50)
   DEBUG_LOG          "1" für strukturierte Request-Logs auf stderr
   HANDLER_TIMEOUT_S  Watchdog: Neustart, wenn ein Request länger hängt (Standard 300)
+  RACETRACKER_URL    Adresse von race-tracker (Anmeldung über racedat, siehe sso.py)
+  SSO_SECRET         gemeinsamer Schlüssel mit race-tracker
 Daten: $APP_DATA (sessions.db, originals/, reports/, legal_data.js, ...).
 """
 import asyncio
@@ -68,6 +70,7 @@ import debuglog  # noqa: E402
 import texts  # noqa: E402  Zweisprachigkeit (static/texts.json)
 import webserver  # noqa: E402
 import mobile  # noqa: E402  Handy-Ansicht unter /m
+import sso  # noqa: E402  Anmeldung für race-tracker (/sso/race-tracker)
 
 DATA = Path(os.environ.get("APP_DATA", str(HERE.parent / "data")))
 STATIC = HERE / "static"
@@ -382,6 +385,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # Handy-Ansicht (/m und /m/api/...), vor der Brücke zum WebHandler
 app.include_router(mobile.router)
+# Anmeldung für race-tracker (Single Sign-on), vor der Brücke zum WebHandler
+app.include_router(sso.router)
 
 
 @app.api_route("/{path:path}",

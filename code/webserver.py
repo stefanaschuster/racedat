@@ -1816,6 +1816,12 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._page_register(qs)
         if path == "/verify" or path == "/verify/":
             return self._page_verify_email(qs)
+        if path == "/forgot" or path == "/forgot/":
+            import pwreset
+            return pwreset.page_forgot(self, qs)
+        if path == "/reset" or path == "/reset/":
+            import pwreset
+            return pwreset.page_reset(self, qs)
         if path == "/impressum" or path == "/impressum/":
             return self._page_legal("impressum.html")
         if path == "/datenschutz" or path == "/datenschutz/":
@@ -1904,6 +1910,12 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._handle_register()
         if path == "/register/resend":
             return self._handle_resend_verification()
+        if path == "/forgot":
+            import pwreset
+            return pwreset.handle_forgot(self)
+        if path == "/reset":
+            import pwreset
+            return pwreset.handle_reset(self)
         if path == "/api/adhoc/laps":
             return self._api_adhoc_laps()
 

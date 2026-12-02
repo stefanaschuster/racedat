@@ -628,6 +628,7 @@
         <label class="f"><span>${t("field.password")}</span><input type="password" name="password" autocomplete="current-password" required></label>
         <button class="btn primary">${t("m.login")}</button>
       </form>
+      <p class="center" style="margin-top:14px"><a href="/forgot">${t("login.forgot")}</a></p>
       <p class="center muted" style="margin-top:18px">${t("m.no_account")} <a href="#/registrieren">${t("m.register")}</a></p>
       ${footer()}`;
     const f = view.querySelector("#login");

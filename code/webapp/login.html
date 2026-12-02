@@ -44,6 +44,9 @@ h1{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:.9;letter-spac
 .info-banner.active{display:block}
 .link-btn{background:none;border:none;color:var(--accent);text-decoration:underline;font-family:'JetBrains Mono',monospace;font-size:13px;cursor:pointer;padding:0}
 .link-btn:hover{color:#1ee4ff}
+.forgot{margin-top:16px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px}
+.forgot a{color:var(--ink-dim)}
+.forgot a:hover{color:var(--accent)}
 
 .note{
   margin-top:32px;padding:16px 20px;
@@ -86,6 +89,7 @@ footer{margin-top:48px;color:var(--ink-faint);font-family:'JetBrains Mono',monos
     </div>
     <button type="submit" class="btn">@@t:login.submit@@</button>
   </form>
+  <p class="forgot"><a href="/forgot">@@t:login.forgot@@</a></p>
 
   <div class="note">
     <strong>@@t:login.no_account@@</strong>

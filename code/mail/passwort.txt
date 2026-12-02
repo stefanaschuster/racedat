@@ -1,0 +1,9 @@
+Betreff: @@h:mail.reset.subject@@
+
+@@h:mail.reset.hello@@
+
+@@h:mail.reset.text@@
+
+{link}
+
+@@h:mail.reset.ignore@@

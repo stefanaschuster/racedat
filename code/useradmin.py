@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """useradmin — minimal CLI for user management on the server.
 
-Run on the server (alongside webserver.py).
+Run on the server (alongside webserver.py). Uses the same database as the web app:
+$APP_DATA/sessions.db, without APP_DATA the folder data/ next to code/ (like app.py).
 
 Examples:
   python3 useradmin.py add stefan@example.com
@@ -12,13 +13,13 @@ Examples:
   python3 useradmin.py passwd stefan@example.com
   python3 useradmin.py delete stefan@example.com
 
-The default data directory is /var/lap_compare, matching webserver.py.
-Override with --data.
+Override the data directory with --data (old self-hosted install: --data /var/lap_compare).
 """
 from __future__ import annotations
 
 import argparse
 import getpass
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from db import DB
+
+# Gleiche Datenbank wie die Web-App (app.py): $APP_DATA, sonst data/ neben code/
+DEFAULT_DATA = Path(os.environ.get("APP_DATA", str(HERE.parent / "data")))
 
 
 def _prompt_password(prompt: str = "Passwort") -> str:
@@ -43,17 +47,22 @@ def _prompt_password(prompt: str = "Passwort") -> str:
     return p1
 
 
-def _open_db(data_dir: Path) -> DB:
+def _open_db(data_dir: Path, create: bool = False) -> DB:
     db_path = data_dir / "sessions.db"
     if not db_path.exists():
+        if not create:
+            print(f"Datenbank {db_path} gibt es nicht. Falscher Ordner? "
+                  f"Mit --data den Daten-Ordner der Web-App angeben.", file=sys.stderr)
+            sys.exit(1)
         print(f"Datenbank existiert noch nicht ({db_path}). "
               f"Sie wird beim Anlegen des ersten Users automatisch erzeugt.",
               file=sys.stderr)
+    print(f"Datenbank: {db_path}", file=sys.stderr)
     return DB(db_path)
 
 
 def cmd_add(args):
-    db = _open_db(args.data)
+    db = _open_db(args.data, create=True)
     email = args.email.strip().lower()
     if db.get_user_by_email(email):
         print(f"User '{email}' existiert bereits.", file=sys.stderr)
@@ -111,6 +120,10 @@ def cmd_passwd(args):
     password = _prompt_password("Neues Passwort")
     if db.update_user_password(uid, password):
         print(f"✓ Passwort für '{args.email}' geändert.")
+        # Sonst lehnt die Anmeldung unbestätigte Konten trotz richtigem Passwort ab
+        if not db.get_user_by_email(args.email)["email_verified"]:
+            db.confirm_email(uid)
+            print("  E-Mail-Adresse war noch nicht bestätigt – jetzt bestätigt.")
     else:
         print("Keine Änderung.", file=sys.stderr)
 
@@ -163,8 +176,8 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    ap.add_argument("--data", type=Path, default=Path("/var/lap_compare"),
-                    help="Daten-Verzeichnis (default: /var/lap_compare)")
+    ap.add_argument("--data", type=Path, default=DEFAULT_DATA,
+                    help=f"Daten-Verzeichnis der Web-App (default: {DEFAULT_DATA})")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("add", help="Neuen User anlegen")

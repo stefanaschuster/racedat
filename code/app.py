@@ -77,6 +77,34 @@ STATIC = HERE / "static"
 
 # Obergrenze gleichzeitig laufender Handler (512 MB RAM für alle Apps).
 _LIMITER = anyio.CapacityLimiter(3)  # große Uploads belegen mehrfach RAM
+# Rechenintensive Seiten (Datenviewer, Coach, Vergleich mit Runden) laufen
+# höchstens einzeln. So bleiben immer zwei Plätze für normale Seiten frei, auch
+# wenn viele Besucher (oder Scraper) gleichzeitig Analysen aufrufen. Wer länger
+# als _HEAVY_WAIT_S auf den Platz wartet, bekommt 503 statt einer Warteschlange,
+# die Minuten später noch Arbeit für längst abgebrochene Aufrufe erledigt.
+_HEAVY = anyio.CapacityLimiter(int(os.environ.get("HEAVY_SLOTS", "1")))
+_HEAVY_WAIT_S = int(os.environ.get("HEAVY_WAIT_S", "45"))
+_HEAVY_PAGES = ("/analyze", "/coach", "/compare")
+_HEAVY_API = ("/api/analyze", "/api/analyze/upload", "/api/adhoc/laps")
+
+
+def _is_compute(method: str, path: str, query: str) -> bool:
+    """Seiten, die Runden rechnen: mit Parametern oder als Formular-POST."""
+    p = path.rstrip("/") or "/"
+    if p in _HEAVY_API:
+        return True
+    return p in _HEAVY_PAGES and (method == "POST" or bool(query))
+
+
+def _busy_response() -> Response:
+    msg = ("Gerade laufen zu viele Auswertungen gleichzeitig. Bitte in einer halben Minute neu laden."
+           if texts.lang() == "de" else
+           "Too many analyses are running right now. Please reload in half a minute.")
+    return Response(msg, status_code=503,
+                    media_type="text/plain; charset=utf-8",
+                    headers={"Retry-After": "30", "Cache-Control": "no-store"})
+
+
 _MAX_BODY = webserver.MAX_UPLOAD_BYTES + 2 * 1024 * 1024
 _DROP_REQ = {b"connection", b"transfer-encoding", b"content-length",
              b"keep-alive", b"upgrade", b"expect"}
@@ -413,6 +441,23 @@ async def bridge(request: Request, path: str):
     if request.url.query:
         target += "?" + request.url.query
     client_ip = request.client.host if request.client else ""
-    return await anyio.to_thread.run_sync(
-        _run_handler, request.method, target, request.headers.raw, body,
-        client_ip, t_in, texts.lang(), limiter=_LIMITER)
+    if not _is_compute(request.method, request.url.path, request.url.query):
+        return await anyio.to_thread.run_sync(
+            _run_handler, request.method, target, request.headers.raw, body,
+            client_ip, t_in, texts.lang(), limiter=_LIMITER)
+    got = False
+    with anyio.move_on_after(_HEAVY_WAIT_S):
+        await _HEAVY.acquire()
+        got = True
+    if not got:
+        sys.stderr.write(f"[busy] {request.method} {target} ({client_ip}) "
+                         f"nach {_HEAVY_WAIT_S} s abgewiesen\n")
+        return _busy_response()
+    try:
+        if await request.is_disconnected():   # Besucher hat schon aufgegeben
+            return Response(status_code=499)
+        return await anyio.to_thread.run_sync(
+            _run_handler, request.method, target, request.headers.raw, body,
+            client_ip, t_in, texts.lang(), limiter=_LIMITER)
+    finally:
+        _HEAVY.release()

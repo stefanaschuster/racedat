@@ -1183,6 +1183,9 @@ window.DATA = DATA;
   const btnOpen = document.getElementById('btn-load-lap');
   const btnClose = document.getElementById('lp-modal-close');
   if (!modal || !btnOpen) return;
+  // v23.26: Streckenfilter aus der Adresse (?track=…), z. B. vom racingkalender.de
+  let urlTrack = '';
+  try { urlTrack = (new URLSearchParams(location.search).get('track') || '').trim().slice(0, 100); } catch (e) {}
 
   // Tab switching
   const tabs = modal.querySelectorAll('.lp-tab');
@@ -1202,7 +1205,9 @@ window.DATA = DATA;
     const pfBar = document.getElementById('lp-prefilter');
     const pfVal = document.getElementById('lp-pf-track');
     // eslint-disable-next-line no-undef
-    const curTrack = (window.DATA && window.DATA.header && window.DATA.header.track) || '';
+    let curTrack = (window.DATA && window.DATA.header && window.DATA.header.track) || '';
+    // v23.26: ohne geladene Runde gilt ?track=<Name> aus der Adresse (z. B. Link aus racingkalender.de)
+    if (!curTrack || curTrack === '—') curTrack = urlTrack;
     if (curTrack && curTrack !== '—'){
       pfBar.hidden = false;
       pfVal.textContent = curTrack;
@@ -1299,12 +1304,42 @@ window.DATA = DATA;
       const r = await fetch('/api/distinct');
       const d = await r.json();
       const trackSel = document.getElementById('lp-f-track');
-      const prefer = trackSel.dataset.prefilled || '';
+      let prefer = trackSel.dataset.prefilled || '';
+      // v23.26: Streckenname von außen tolerant auf den Namen in racedat abbilden
+      // (Groß-/Kleinschreibung, Umlaute, Zusätze wie „Ring“/„Circuit“)
+      const known = matchTrack(prefer, d.track || []);
+      if (prefer && known && known !== prefer){
+        prefer = known;
+        trackSel.dataset.prefilled = known;
+        document.getElementById('lp-pf-track').textContent = known;
+      }
       populateDropdown('lp-f-driver', d.driver || []);
       populateDropdown('lp-f-bike',   d.bike   || []);
       populateDropdown('lp-f-track',  d.track  || [], prefer);
       distinctLoaded = true;
     } catch (e){ /* fail open */ }
+  }
+
+  // v23.26: Streckenname aus einer anderen Quelle (racingkalender.de) einem Namen der Liste zuordnen
+  function normTrack(s){
+    return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      .replace(/ß/g, 'ss').replace(/\b(circuit|circuito|autodromo|racetrack|race track|motorsport arena|ring)\b/g, ' ')
+      .replace(/ring\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function matchTrack(name, list){
+    if (!name) return '';
+    const lower = name.toLowerCase();
+    const exact = list.find(t => String(t).toLowerCase() === lower);
+    if (exact) return exact;
+    const n = normTrack(name);
+    if (!n) return '';
+    const same = list.find(t => normTrack(t) === n);
+    if (same) return same;
+    const part = list.filter(t => {
+      const m = normTrack(t);
+      return m.length >= 3 && (m.includes(n) || n.includes(m));
+    });
+    return part.length === 1 ? part[0] : '';
   }
 
   function parseTime(s){
@@ -1508,6 +1543,12 @@ window.DATA = DATA;
         fileInput.disabled = true;
       }
     });
+  }
+
+  // v23.26: /analyze?track=<Name> ohne Runde → Rundenauswahl gleich öffnen, auf die Strecke gefiltert
+  if (urlTrack && !(window.DATA && window.DATA.header && window.DATA.header.track
+                    && window.DATA.header.track !== '—')){
+    openModal();
   }
 })();
 

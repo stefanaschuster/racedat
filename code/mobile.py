@@ -46,6 +46,9 @@ def current_user(request: Request) -> Optional[dict]:
     user = ws.AppState.db.get_user(uid)
     if not user:
         return None
+    import usermgmt
+    if not usermgmt.is_active(ws.AppState.db, uid):  # deaktiviert
+        return None
     return {"id": user["id"], "email": user["email"], "is_admin": bool(user["is_admin"])}
 
 

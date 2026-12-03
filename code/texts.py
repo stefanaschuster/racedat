@@ -1,6 +1,7 @@
 """Zweisprachigkeit (Deutsch/Englisch).
 
-Alle Texte der Oberfläche stehen in static/texts.json ({"de": {...}, "en": {...}}).
+Alle Texte der Oberfläche stehen in static/texts.json ({"de": {...}, "en": {...}}),
+Ergänzungen einzelner Bereiche in static/texts.<bereich>.json (gleiche Form).
 Die Sprache einer Anfrage kommt aus dem Cookie ir_lang (gilt für die ganze Domain),
 sonst aus Accept-Language, sonst Englisch. Sie wird pro Anfrage in einer ContextVar
 gesetzt; T() liest sie.
@@ -20,7 +21,14 @@ from contextvars import ContextVar
 from pathlib import Path
 
 LANGS = ("de", "en")
-TEXTS: dict = json.loads((Path(__file__).resolve().parent / "static" / "texts.json").read_text("utf-8"))
+_STATIC = Path(__file__).resolve().parent / "static"
+TEXTS: dict = json.loads((_STATIC / "texts.json").read_text("utf-8"))
+# Ergänzungen einzelner Bereiche (z. B. texts.users.json für die Benutzerverwaltung):
+# gleiche Form {"de": {...}, "en": {...}}, werden in TEXTS übernommen. So muss die
+# große texts.json für neue Texte nicht komplett neu übertragen werden.
+for _extra in sorted(_STATIC.glob("texts.*.json")):
+    for _lang_code, _vals in json.loads(_extra.read_text("utf-8")).items():
+        TEXTS.setdefault(_lang_code, {}).update(_vals)
 _lang: ContextVar[str] = ContextVar("lang", default="de")
 _here: ContextVar[str] = ContextVar("here", default="/")   # Ziel des Umschalters
 

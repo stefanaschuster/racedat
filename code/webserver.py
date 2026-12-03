@@ -56,7 +56,11 @@ sys.path.insert(0, str(HERE))
 
 # Bumped on every release; surfaced ONLY on the /admin page so you can verify
 # from the browser which build is actually loaded into the running process.
-VERSION = "v23.23"
+# Steht in code/VERSION (eine Zeile), damit ein Versionssprung nicht diese große Datei ändert.
+try:
+    VERSION = (Path(__file__).resolve().parent / "VERSION").read_text("utf-8").strip() or "?"
+except OSError:
+    VERSION = "?"
 PROCESS_START_UTC = datetime.now(timezone.utc)
 
 def version_info() -> dict:
@@ -1969,6 +1973,11 @@ class WebHandler(BaseHTTPRequestHandler):
         if m:
             return self._handle_admin_event_delete(int(m.group(1)))
 
+        # Benutzerverwaltung (usermgmt.py)
+        if path.startswith("/admin/users/"):
+            import usermgmt
+            return usermgmt.handle_post(self, path)
+
         self._send_text(HTTPStatus.NOT_FOUND, "404 Not Found")
 
     # --- Auth helpers
@@ -1982,6 +1991,9 @@ class WebHandler(BaseHTTPRequestHandler):
         uid, _exp = result
         user = AppState.db.get_user(uid)
         if not user:
+            return None
+        import usermgmt
+        if not usermgmt.is_active(AppState.db, uid):  # deaktiviert: Anmeldung endet sofort
             return None
         return {"id": user["id"], "email": user["email"],
                 "is_admin": bool(user["is_admin"])}
@@ -2104,6 +2116,11 @@ class WebHandler(BaseHTTPRequestHandler):
             return self._redirect("/login?error=" + quote(
                 T("login.bad_credentials"))
                 + "&next=" + quote(next_url))
+        import usermgmt
+        if not usermgmt.is_active(AppState.db, user["id"]):
+            debuglog.log("auth.login.disabled", level="warn", user=email, ip=ip)
+            return self._redirect("/login?error=" + quote(T("login.disabled"))
+                                  + "&next=" + quote(next_url))
         # Successful login — record event before setting cookie
         try:
             AppState.db.add_event(
@@ -3687,7 +3704,7 @@ class WebHandler(BaseHTTPRequestHandler):
         # v21.25 — Default-Tab ist Aktivität (zeigt was zuletzt angeschaut wurde,
         # das ist im täglichen Betrieb interessanter als die Upload-Liste).
         tab = (qs.get("tab", ["activity"])[0] or "activity").lower()
-        if tab not in ("legacy", "logins", "uploads", "activity", "profiles", "tracks"):
+        if tab not in ("legacy", "logins", "uploads", "activity", "profiles", "tracks", "users"):
             tab = "activity"
         # v23.24 — Streckenform für race-tracker: Vorschau (fmt=svg) und Datei (fmt=json) zur Runde ?lap=N
         import track_shape
@@ -3710,7 +3727,9 @@ class WebHandler(BaseHTTPRequestHandler):
         profiles = AppState.db.list_all_profiles()
         total_users = AppState.db.count_users()
 
-        flash = ""
+        import usermgmt
+        all_users = usermgmt.list_users(AppState.db)
+        flash = usermgmt.flash_html(qs)
         if "deleted" in qs:
             flash = '<div class="flash">@@t:admin.flash.deleted@@</div>'
         if "error" in qs:
@@ -3732,6 +3751,8 @@ class WebHandler(BaseHTTPRequestHandler):
                            n=len(events_views))
         elif tab == "tracks":
             count_text = T("admin.trk.count")
+        elif tab == "users":
+            count_text = usermgmt.count_text(all_users)
         elif tab == "profiles":
             count_text = T("admin.count.profiles", n=len(profiles), users=total_users,
                            pw=T("admin.w.profile" if len(profiles) == 1 else "admin.w.profiles"),
@@ -4072,6 +4093,7 @@ class WebHandler(BaseHTTPRequestHandler):
             + _tab("uploads",   "@@t:admin.tab.uploads@@",  len(events_uploads))
             + _tab("activity",  "@@t:admin.tab.activity@@", len(events_views))
             + _tab("logins",    "@@t:admin.tab.logins@@",   len(events_logins))
+            + _tab("users",     "@@t:admin.tab.users@@",    len(all_users))
             + _tab("profiles",  "@@t:admin.tab.profiles@@", len(profiles))
             + _tab("tracks",    "@@t:admin.tab.tracks@@",   "")
             + _tab("legacy",    "@@t:admin.tab.legacy@@",   len(items_legacy))
@@ -4085,9 +4107,13 @@ class WebHandler(BaseHTTPRequestHandler):
             "uploads":   uploads_html,
             "activity":  activity_html,
             "profiles":  profiles_html,
-            "tracks":    track_shape.panel_html(),
         }
-        active_panel = panels[tab]
+        if tab == "tracks":
+            active_panel = track_shape.panel_html()
+        elif tab == "users":
+            active_panel = usermgmt.panel_html(all_users, user)
+        else:
+            active_panel = panels[tab]
 
         # Version info — built once per request so the hashes reflect the
         # CURRENT file state on disk (helps catch "did I restart?" issues).

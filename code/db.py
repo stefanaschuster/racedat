@@ -359,6 +359,34 @@ class DB:
             )
             return [dict(r) for r in cur.fetchall()]
 
+    def mobile_laps_page(self, *, limit=100, offset=0, user_id=None,
+                         track="", search="", sort="zeit", lap_id=None):
+        where, args = ["1=1"], []
+        if user_id is not None:
+            where.append("s.user_id=?")
+            args.append(user_id)
+        if track:
+            where.append("s.track=?")
+            args.append(track)
+        if lap_id is not None:
+            where.append("l.id=?")
+            args.append(lap_id)
+        if search:
+            where.append("instr(lower(s.driver || ' ' || s.bike || ' ' || s.track || ' ' || s.notes || ' ' || coalesce(nullif(p.driver_name,''), substr(u.email,1,instr(u.email,'@')-1),'')), lower(?)) > 0")
+            args.append(search)
+        base = (" FROM laps l JOIN sessions s ON l.session_id=s.id "
+                "LEFT JOIN users u ON s.user_id=u.id LEFT JOIN profiles p ON p.user_id=u.id WHERE "
+                + " AND ".join(where))
+        order = "s.session_date DESC, l.duration_s, l.id" if sort == "datum" else "l.duration_s, l.id"
+        with self._cur() as cur:
+            total = cur.execute("SELECT COUNT(*)" + base, args).fetchone()[0]
+            rows = cur.execute(
+                "SELECT l.id AS lap_id,l.lap_number,l.duration_s,s.id AS session_id,"
+                "s.driver,s.bike,s.track,s.session_date,s.notes,s.user_id,"
+                "(SELECT COUNT(*) FROM laps ll WHERE ll.session_id=s.id) AS session_laps"
+                + base + " ORDER BY " + order + " LIMIT ? OFFSET ?", [*args, limit, offset])
+            return [dict(row) for row in rows], total
+
     def delete_session(self, session_id: str) -> Optional[str]:
         """Delete session and its laps. Returns the file_path to clean up,
         or None if the session didn't exist."""

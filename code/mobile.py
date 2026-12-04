@@ -165,6 +165,27 @@ def laps(request: Request) -> JSONResponse:
         return err(500, T("m.err.laps", e=e))
 
 
+@router.get("/m/api/laps/page")
+def laps_page(request: Request, limit: int = 100, offset: int = 0, track: str = "",
+              q: str = "", sort: str = "zeit", mine: bool = False, lap_id: Optional[int] = None):
+    user = current_user(request)
+    if mine and not user:
+        return err(401, T("m.err.login"))
+    rows, total = ws.AppState.db.mobile_laps_page(
+        limit=max(1, min(300, limit)), offset=max(0, offset), track=track,
+        search=q[:200], sort=sort, user_id=user["id"] if mine else None, lap_id=lap_id)
+    medals = ws.medal_map_from_top_n(ws.AppState.db.global_top_n_per_track(3))
+    roles = ws.AppState.db.get_channel_summary([r["lap_id"] for r in rows])
+    counts = {r["session_id"]: r["session_laps"] for r in rows}
+    names = {}
+    return {"laps": [lap_row(r, user, medals, counts, names, roles) for r in rows], "total": total}
+
+
+@router.get("/m/api/tracks")
+def mobile_tracks():
+    return {"tracks": ws.AppState.db.distinct_values()["track"]}
+
+
 @router.get("/m/api/records")
 def records(request: Request) -> JSONResponse:
     flat = {int(lp["lap_id"]): lp for lp in ws.AppState.db.list_all_laps_flat()}

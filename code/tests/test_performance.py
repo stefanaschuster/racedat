@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class PerformanceTests(unittest.TestCase):
     def test_uploads_have_admission_before_streaming(self):
         for file, function, limiter in (
-            ("app.py", "bridge", "_BODY_LIMITER"),
+            ("app.py", "dispatch_request", "_BODY_LIMITER"),
             ("mobile.py", "upload", "_UPLOAD_BODY_LIMITER"),
         ):
             tree = ast.parse((ROOT / file).read_text())

@@ -21,6 +21,8 @@ Daten: $APP_DATA (sessions.db, originals/, reports/, legal_data.js, ...).
 """
 import asyncio
 import io
+from email.message import Message
+from http import HTTPStatus
 import faulthandler
 import os
 import sys
@@ -144,19 +146,59 @@ def _loop_watch(loop: asyncio.AbstractEventLoop) -> None:
         os._exit(70)
 
 
-class _BridgeHandler(webserver.WebHandler):
-    """WebHandler ohne Socket: liest aus einem Puffer, schreibt in einen Puffer."""
+class _ResponseBody:
+    """Collect body chunks without constructing a synthetic HTTP response."""
+    def __init__(self):
+        self.parts = []
 
-    def __init__(self, raw: bytes, client_ip: str):
-        self.rfile = io.BytesIO(raw)
-        self.wfile = io.BytesIO()
+    def write(self, data):
+        if data:
+            self.parts.append(bytes(data))
+        return len(data)
+
+    def getvalue(self):
+        return b"".join(self.parts)
+
+
+class _ASGIHandler(webserver.WebHandler):
+    """Call existing business handlers directly with ASGI metadata."""
+    def __init__(self, method, target, headers, body, client_ip):
+        self.command = method
+        self.path = target
+        self.requestline = f"{method} {target} HTTP/1.1"
+        self.request_version = "HTTP/1.1"
         self.client_address = (client_ip or "", 0)
-        self.request = self.connection = self.server = None
+        self.headers = Message()
+        for k, v in headers:
+            if k.lower() not in _DROP_REQ:
+                self.headers[k.decode("latin-1")] = v.decode("latin-1")
+        self.headers["Content-Length"] = str(len(body))
+        self.rfile = io.BytesIO(body)
+        self.wfile = _ResponseBody()
+        self.status = 500
+        self.response_headers = []
         self.close_connection = True
-        self.handle_one_request()
 
-    def finish(self):  # nichts zu schließen
+    def send_response(self, code, message=None):
+        self.send_response_only(code, message)
+
+    def send_response_only(self, code, message=None):
+        self.status = int(code)
+        self._req_status = self.status
+
+    def send_header(self, keyword, value):
+        self.response_headers.append((keyword.lower().encode("latin-1"), str(value).encode("latin-1")))
+
+    def end_headers(self):
         pass
+
+    def dispatch(self):
+        if self.command == "GET":
+            self.do_GET()
+        elif self.command == "POST":
+            self.do_POST()
+        else:
+            self._send_text(HTTPStatus.NOT_IMPLEMENTED, "Unsupported method")
 
 
 def _legal_file() -> Path:
@@ -197,49 +239,25 @@ def _run_handler(method: str, target: str, headers, body: bytes,
 
 def _run_handler_inner(method: str, target: str, headers, body: bytes,
                        client_ip: str) -> Response:
-    head = [f"{method} {target} HTTP/1.1".encode("latin-1")]
-    for k, v in headers:
-        if k.lower() in _DROP_REQ:
-            continue
-        head.append(k + b": " + v)
-    head.append(b"Content-Length: " + str(len(body)).encode())
-    head.append(b"Connection: close")
-    raw = b"\r\n".join(head) + b"\r\n\r\n" + body
     try:
-        h = _BridgeHandler(raw, client_ip)
-        out = h.wfile.getvalue()
-    except Exception as e:  # Handler-Fehler dürfen den Worker nicht killen
-        sys.stderr.write(f"[bridge] handler error: {e!r}\n")
-        return Response("Internal Server Error", status_code=500,
-                        media_type="text/plain")
-    sep = out.find(b"\r\n\r\n")
-    if sep < 0:
-        return Response("Bad Gateway", status_code=502, media_type="text/plain")
-    lines = out[:sep].decode("latin-1").split("\r\n")
-    status = int(lines[0].split(" ", 2)[1])
-    payload = out[sep + 4:]
+        h = _ASGIHandler(method, target, headers, body, client_ip)
+        h.dispatch()
+        payload = h.wfile.getvalue()
+    except Exception as e:
+        sys.stderr.write(f"[handler] {e!r}\\n")
+        return Response("Internal Server Error", status_code=500, media_type="text/plain")
+    status = h.status
     if target.split("?", 1)[0].rstrip("/") in ("/impressum", "/datenschutz"):
         # Adresse der Rechtstexte versionieren: ändert sich legal_data.js,
         # ändert sich die URL, und kein Browser behält eine alte Kopie.
         payload = payload.replace(
             b'src="/static/legal_data.js"',
             b'src="/static/legal_data.js?v=' + _legal_version().encode() + b'"')
-    ctype = next((ln.split(":", 1)[1].strip().lower() for ln in lines[1:]
-                  if ln.lower().startswith("content-type:")), "")
+    ctype = next((v.decode("latin-1").lower() for k, v in h.response_headers if k == b"content-type"), "")
     if ctype.startswith("text/html"):
-        # Text-Marker (@@t:key@@ usw.) in der Sprache der Anfrage einsetzen.
-        # Gespeicherte Reports enthalten die Marker und bleiben so zweisprachig.
         payload = texts.tr(payload.decode("utf-8", "replace")).encode("utf-8")
     resp = Response(content=payload, status_code=status)
-    raw_headers = []
-    for ln in lines[1:]:
-        if ":" not in ln:
-            continue
-        k, v = ln.split(":", 1)
-        if k.strip().lower() in _DROP_RESP:
-            continue
-        raw_headers.append((k.strip().lower().encode("latin-1"),
-                            v.strip().encode("latin-1")))
+    raw_headers = [(k, v) for k, v in h.response_headers if k.decode("latin-1") not in _DROP_RESP]
     raw_headers.append((b"content-length", str(len(payload)).encode()))
     resp.raw_headers = raw_headers
     return resp
@@ -395,7 +413,7 @@ app.include_router(sso.router)
 @app.api_route("/{path:path}",
                methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD",
                         "OPTIONS"])
-async def bridge(request: Request, path: str):
+async def dispatch_request(request: Request, path: str):
     t_in = time.monotonic()
     cl = request.headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > _MAX_BODY:

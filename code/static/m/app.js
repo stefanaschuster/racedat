@@ -137,8 +137,7 @@
   // ---------------------------------------------------------------- Runde: Aktionen
 
   async function lapSheet(lapId) {
-    const laps = await loadLaps();
-    const l = laps.find((x) => x.lap_id === lapId);
+    const l = (await api(`/m/api/laps/page?lap_id=${lapId}&limit=1`)).laps[0];
     if (!l) { toast(t("err.lap_not_found"), true); return; }
     const s = openSheet(`
       <div class="row"><div class="grow"><div class="sheet-time">${medal(l.medal)}${esc(l.time)}</div>
@@ -179,7 +178,7 @@
         await busy(del, () => submit(`/laps/${l.lap_id}/delete`, form({})));
         closeSheet();
         toast(t("m.lap_deleted"));
-        await loadLaps(true);
+        lapsCache = null;
         route();
       } catch (ex) { toast(ex.message, true); }
     });
@@ -212,7 +211,7 @@
         });
         closeSheet();
         toast(t("m.saved"));
-        await loadLaps(true);
+        lapsCache = null;
         route();
       } catch (ex) { toast(ex.message, true); }
     });
@@ -225,14 +224,15 @@
     setTab(pick ? "vergleich" : "runden");
     setTop(pick ? { title: t("m.pick_for", { slot: pick.toUpperCase() }), back: true } : { title: "" });
     loading();
-    const laps = await loadLaps(params.get("reload") === "1");
+    const { tracks } = await api("/m/api/tracks");
     const st = store.get("filter", { who: "alle", track: "", q: "", sort: "zeit" });
     if (pick && st.who === "meine" && !me) st.who = "alle";
-    const tracks = [...new Set(laps.map((l) => l.track).filter(Boolean))].sort((a, b) => a.localeCompare(b, window.i18n.lang));
+    tracks.sort((a, b) => a.localeCompare(b, window.i18n.lang));
     const slots = store.get("cmp", {});
     let pickTrack = "";
     if (pick) {
-      const other = laps.find((l) => l.lap_id === slots[pick === "a" ? "b" : "a"]);
+      const otherId = slots[pick === "a" ? "b" : "a"];
+      const other = otherId ? (await api(`/m/api/laps/page?lap_id=${otherId}&limit=1`)).laps[0] : null;
       if (other && other.track && !st.track) pickTrack = other.track;
     }
 
@@ -250,26 +250,35 @@
       <div class="laps" id="list"></div>`;
 
     const list = view.querySelector("#list");
-    const draw = () => {
-      const q = st.q.trim().toLowerCase();
-      const tr = view.querySelector("#track").value;
-      let rows = laps.filter((l) =>
-        (st.who !== "meine" || l.mine) &&
-        (!tr || l.track === tr) &&
-        (!q || [l.driver, l.bike, l.track, l.notes, l.owner].join(" ").toLowerCase().includes(q)));
-      rows = rows.slice().sort(st.sort === "datum"
-        ? (a, b) => (b.date || "").localeCompare(a.date || "") || a.duration_s - b.duration_s
-        : (a, b) => a.duration_s - b.duration_s);
-      view.querySelector("#count").textContent = t(rows.length === 1 ? "m.n_lap" : "m.n_laps", { n: rows.length });
-      list.innerHTML = rows.length ? rows.slice(0, 300).map((l) => lapCard(l, { sel: pick && slots[pick] === l.lap_id })).join("")
-        : `<div class="empty"><b>${t("m.no_laps")}</b>${laps.length ? t("m.adjust_filter") : t("m.nothing_uploaded")}</div>`;
+    let offset = 0, seq = 0, timer;
+    const pager = document.createElement("div");
+    pager.className = "btns two";
+    pager.innerHTML = '<button class="btn" type="button">‹</button><button class="btn" type="button">›</button>';
+    list.after(pager);
+    const [prev, next] = pager.querySelectorAll("button");
+    const draw = async (reset = true) => {
+      if (reset) offset = 0;
+      const requestId = ++seq;
+      const query = new URLSearchParams({limit: 100, offset, q: st.q.trim(),
+        track: view.querySelector("#track").value, sort: st.sort, mine: st.who === "meine" && !!me});
+      try {
+        const {laps: rows, total} = await api("/m/api/laps/page?" + query);
+        if (requestId !== seq || !list.isConnected) return;
+        view.querySelector("#count").textContent = t(total === 1 ? "m.n_lap" : "m.n_laps", {n: total});
+        list.innerHTML = rows.length ? rows.map(l => lapCard(l, {sel: pick && slots[pick] === l.lap_id})).join("")
+          : `<div class="empty"><b>${t("m.no_laps")}</b></div>`;
+        prev.disabled = offset === 0;
+        next.disabled = offset + 100 >= total;
+      } catch (ex) { if (requestId === seq && list.isConnected) toast(ex.message, true); }
       view.querySelectorAll("#who button").forEach((b) => b.classList.toggle("on", b.dataset.who === st.who));
       view.querySelectorAll("#sort button").forEach((b) => b.classList.toggle("on", b.dataset.sort === st.sort));
     };
+    prev.onclick = () => { offset = Math.max(0, offset - 100); draw(false); };
+    next.onclick = () => { offset += 100; draw(false); };
     const save = () => { st.track = view.querySelector("#track").value; store.set("filter", st); };
     view.querySelectorAll("#who button").forEach((b) => b.addEventListener("click", () => { st.who = b.dataset.who; save(); draw(); }));
     view.querySelectorAll("#sort button").forEach((b) => b.addEventListener("click", () => { st.sort = b.dataset.sort; save(); draw(); }));
-    view.querySelector("#q").addEventListener("input", (e) => { st.q = e.target.value; save(); draw(); });
+    view.querySelector("#q").addEventListener("input", (e) => { st.q = e.target.value; save(); clearTimeout(timer); timer = setTimeout(() => { if (list.isConnected) draw(); }, 250); });
     view.querySelector("#track").addEventListener("change", () => { save(); draw(); });
     list.addEventListener("click", (e) => {
       const b = e.target.closest("[data-lap]");
@@ -290,10 +299,9 @@
     setTab("vergleich");
     setTop({ title: "" });
     loading();
-    const laps = await loadLaps();
     const slots = store.get("cmp", {});
-    const get = (k) => laps.find((l) => l.lap_id === slots[k]);
-    const a = get("a"), b = get("b");
+    const get = async k => slots[k] ? (await api(`/m/api/laps/page?lap_id=${slots[k]}&limit=1`)).laps[0] : null;
+    const [a, b] = await Promise.all([get("a"), get("b")]);
     const slot = (k, l) => `<button class="slot ${k}" type="button" data-pick="${k}">
       <span class="tag">${k.toUpperCase()}</span>
       ${l ? `<span><span class="t">${esc(l.time)}</span><br><span class="muted small">${esc([l.track, l.driver || l.owner, l.bike].filter(Boolean).join(" · "))}</span></span>`
@@ -364,8 +372,8 @@
     if (pending) return renderPicker(pending);
     let prof = { bikes: [] };
     try { prof = await api("/m/api/profile"); } catch { /* egal */ }
-    const laps = await loadLaps().catch(() => []);
-    const tracks = [...new Set(laps.map((l) => l.track).filter(Boolean))].sort((a, b) => a.localeCompare(b, window.i18n.lang));
+    const {tracks} = await api("/m/api/tracks").catch(() => ({tracks: []}));
+    tracks.sort((a,b) => a.localeCompare(b, window.i18n.lang));
     const curBike = (prof.bikes.find((b) => b.is_current) || {}).name || "";
     view.innerHTML = `<h1>${t("upload.h1_lc")}</h1>
       <p class="lede">${t("m.up.lede")}</p>
@@ -468,7 +476,7 @@
         await busy(btn, () => submit("/sessions/save", new FormData(f)));
         store.set("pending", null);
         toast(t("m.lap_saved"));
-        await loadLaps(true);
+        lapsCache = null;
         store.set("filter", { ...store.get("filter", {}), who: "meine", sort: "datum", q: "", track: "" });
         location.hash = "#/runden";
       } catch (ex) {

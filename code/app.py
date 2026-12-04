@@ -77,6 +77,7 @@ DATA = Path(os.environ.get("APP_DATA", str(HERE.parent / "data")))
 STATIC = HERE / "static"
 
 # Obergrenze gleichzeitig laufender Handler (512 MB RAM für alle Apps).
+_BODY_LIMITER = anyio.CapacityLimiter(3)
 _LIMITER = anyio.CapacityLimiter(3)  # große Uploads belegen mehrfach RAM
 
 _MAX_BODY = webserver.MAX_UPLOAD_BYTES + 2 * 1024 * 1024
@@ -400,24 +401,27 @@ async def bridge(request: Request, path: str):
     if cl and cl.isdigit() and int(cl) > _MAX_BODY:
         return Response(texts.T("err.upload_too_large", mb=webserver.MAX_UPLOAD_BYTES // 1048576),
                         status_code=413, media_type="text/plain; charset=utf-8")
-    try:
-        body = await request.body()
-    except ClientDisconnect:      # Besucher hat abgebrochen: kein Fehler, kein Traceback im Log
-        return Response(status_code=499)
-    if len(body) > _MAX_BODY:
-        return Response(texts.T("err.upload_too_large", mb=webserver.MAX_UPLOAD_BYTES // 1048576),
-                        status_code=413, media_type="text/plain; charset=utf-8")
-    if path == "":
-        # Startseite: Handys landen in der Handy-Ansicht (außer sie haben
-        # dort "Desktop-Version" gewählt)
-        redirect = mobile.mobile_redirect(request)
-        if redirect is not None:
-            return redirect
-    raw_path = request.scope.get("raw_path") or request.url.path.encode()
-    target = raw_path.decode("latin-1")
-    if request.url.query:
-        target += "?" + request.url.query
-    client_ip = request.client.host if request.client else ""
-    return await anyio.to_thread.run_sync(
-        _run_handler, request.method, target, request.headers.raw, body,
-        client_ip, t_in, texts.lang(), limiter=_LIMITER)
+    async with _BODY_LIMITER:
+        body = bytearray()
+        try:
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > _MAX_BODY:
+                    return Response(texts.T("err.upload_too_large", mb=webserver.MAX_UPLOAD_BYTES // 1048576),
+                                    status_code=413, media_type="text/plain; charset=utf-8")
+                body.extend(chunk)
+        except ClientDisconnect:
+            return Response(status_code=499)
+        if path == "":
+            # Startseite: Handys landen in der Handy-Ansicht (außer sie haben
+            # dort "Desktop-Version" gewählt)
+            redirect = mobile.mobile_redirect(request)
+            if redirect is not None:
+                return redirect
+        raw_path = request.scope.get("raw_path") or request.url.path.encode()
+        target = raw_path.decode("latin-1")
+        if request.url.query:
+            target += "?" + request.url.query
+        client_ip = request.client.host if request.client else ""
+        return await anyio.to_thread.run_sync(
+            _run_handler, request.method, target, request.headers.raw, bytes(body),
+            client_ip, t_in, texts.lang(), limiter=_LIMITER)

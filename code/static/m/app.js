@@ -19,6 +19,7 @@
   const MAX_MB = 50;
 
   let me = null;            // eingeloggter Nutzer oder null
+  let lapsCacheAt = 0;
   let lapsCache = null;     // Liste aller Runden
   const store = {
     get(k, d) { try { return JSON.parse(sessionStorage.getItem("rd_" + k)) ?? d; } catch { return d; } },
@@ -62,7 +63,10 @@
   }
 
   async function loadLaps(force = false) {
-    if (!lapsCache || force) lapsCache = (await api("/m/api/laps")).laps;
+    if (!lapsCache || force || Date.now() - lapsCacheAt > 60000) {
+      lapsCache = (await api("/m/api/laps")).laps;
+      lapsCacheAt = Date.now();
+    }
     return lapsCache;
   }
 
@@ -705,6 +709,7 @@
   }
 
   window.addEventListener("hashchange", route);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) lapsCache = null; });
   // Erste Darstellung, sobald Texte und Nutzer da sind; nach jedem
   // Sprachwechsel die aktuelle Ansicht neu zeichnen.
   Promise.all([loadMe(), textsReady]).then(() => {

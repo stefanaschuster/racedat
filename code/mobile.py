@@ -32,6 +32,7 @@ INDEX = HERE / "static" / "m" / "index.html"
 DESKTOP_COOKIE = "rd_desktop"
 
 router = APIRouter()
+_UPLOAD_BODY_LIMITER = anyio.CapacityLimiter(1)
 _UPLOAD_LIMITER = anyio.CapacityLimiter(1)   # Parsen großer Dateien kostet RAM
 
 
@@ -269,35 +270,38 @@ async def upload(request: Request) -> JSONResponse:
     cl = request.headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > ws.MAX_UPLOAD_BYTES:
         return err(413, T("m.err.too_large", mb=ws.MAX_UPLOAD_BYTES // 1048576))
-    data = await request.body()
-    if len(data) > ws.MAX_UPLOAD_BYTES:
-        return err(413, T("m.err.too_large", mb=ws.MAX_UPLOAD_BYTES // 1048576))
-    if not data:
-        return err(400, T("err.pick_file"))
-    q = request.query_params
-    name = os.path.basename(q.get("name", "") or "")
-    form: dict[str, Any] = {"file": (name, data)}
-    for key in ("driver", "bike", "track", "session_date", "notes"):
-        form[key] = (q.get(key) or "")[:2000]
-    # Wie am Desktop: leere Felder aus dem Profil vorbelegen
-    if not form["driver"]:
-        form["driver"] = (ws.AppState.db.get_profile(user["id"]).get("driver_name") or "")
-    if not form["bike"]:
-        cur = ws.AppState.db.get_current_bike(user["id"])
-        form["bike"] = cur["name"] if cur else ""
-    try:
-        result = await anyio.to_thread.run_sync(_step1, form, user["id"], limiter=_UPLOAD_LIMITER)
-    except ValueError as e:
-        return err(400, str(e))
-    except Exception as e:
-        traceback.print_exc(file=sys.stderr)
-        return err(500, T("err.internal", e=f"{type(e).__name__}: {e}"))
-    try:
-        ws.debuglog.log("action.session.upload.step1.ok", user=user["email"],
-                        pending_id=result["pending_id"], via="mobile")
-    except Exception:
-        pass
-    return JSONResponse(result)
+    async with _UPLOAD_BODY_LIMITER:
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > ws.MAX_UPLOAD_BYTES:
+                return err(413, T("m.err.too_large", mb=ws.MAX_UPLOAD_BYTES // 1048576))
+            data.extend(chunk)
+        if not data:
+            return err(400, T("err.pick_file"))
+        q = request.query_params
+        name = os.path.basename(q.get("name", "") or "")
+        form: dict[str, Any] = {"file": (name, bytes(data))}
+        for key in ("driver", "bike", "track", "session_date", "notes"):
+            form[key] = (q.get(key) or "")[:2000]
+        # Wie am Desktop: leere Felder aus dem Profil vorbelegen
+        if not form["driver"]:
+            form["driver"] = (ws.AppState.db.get_profile(user["id"]).get("driver_name") or "")
+        if not form["bike"]:
+            cur = ws.AppState.db.get_current_bike(user["id"])
+            form["bike"] = cur["name"] if cur else ""
+        try:
+            result = await anyio.to_thread.run_sync(_step1, form, user["id"], limiter=_UPLOAD_LIMITER)
+        except ValueError as e:
+            return err(400, str(e))
+        except Exception as e:
+            traceback.print_exc(file=sys.stderr)
+            return err(500, T("err.internal", e=f"{type(e).__name__}: {e}"))
+        try:
+            ws.debuglog.log("action.session.upload.step1.ok", user=user["email"],
+                            pending_id=result["pending_id"], via="mobile")
+        except Exception:
+            pass
+        return JSONResponse(result)
 
 
 # ---------------------------------------------------------------- Weiche auf "/"

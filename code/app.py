@@ -422,6 +422,8 @@ async def bridge(request: Request, path: str):
         if request.url.query:
             target += "?" + request.url.query
         client_ip = request.client.host if request.client else ""
+        payload = bytes(body)
+        del body
         return await anyio.to_thread.run_sync(
-            _run_handler, request.method, target, request.headers.raw, bytes(body),
+            _run_handler, request.method, target, request.headers.raw, payload,
             client_ip, t_in, texts.lang(), limiter=_LIMITER)

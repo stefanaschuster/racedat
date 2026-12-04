@@ -281,6 +281,7 @@ async def upload(request: Request) -> JSONResponse:
         q = request.query_params
         name = os.path.basename(q.get("name", "") or "")
         form: dict[str, Any] = {"file": (name, bytes(data))}
+        del data
         for key in ("driver", "bike", "track", "session_date", "notes"):
             form[key] = (q.get(key) or "")[:2000]
         # Wie am Desktop: leere Felder aus dem Profil vorbelegen

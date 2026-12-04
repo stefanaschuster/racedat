@@ -239,6 +239,7 @@
     }
 
     function render(){
+      lastHoverIndex = -1;
       recomputeGeometry();
       const clip = '<defs><clipPath id="'+clipId+'"><rect x="'+M_left+'" y="'+M_top+'" width="'+w+'" height="'+h+'"/></clipPath></defs>';
       let extraPaths = '';
@@ -344,6 +345,7 @@
 
     let panState = null;
     const PAN_THRESHOLD_PX = 4;
+    let lastHoverIndex = -1;
 
     svg.addEventListener('mousemove', (e) => {
       if (panState){
@@ -373,7 +375,8 @@
       const sticky = effectiveSticky();
       if (sticky >= 0) return;
       const i = indexFromEvent(e);
-      if (i >= 0){
+      if (i >= 0 && i !== lastHoverIndex){
+        lastHoverIndex = i;
         // v21.46 — Im internal mode (Coach) zeichnet der Chart seinen
         // eigenen Cursor; im external mode (Datenviewer) zeichnet das
         // der Konsument via setCursor→drawCursor.
@@ -382,6 +385,7 @@
       }
     });
     svg.addEventListener('mouseleave', () => {
+      lastHoverIndex = -1;
       const sticky = effectiveSticky();
       if (sticky < 0){
         // Kein sticky (weder extern noch intern) → live-cursor weg.
